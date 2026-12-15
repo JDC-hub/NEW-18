@@ -24,6 +24,7 @@ export type ResourceKind =
   | 'emberRoot'
   | 'tideKelp'
   | 'iceDew'
+  | 'lockstone'
   | 'energy';
 
 export type OreKind = 'ore' | 'refinedOre' | 'astralOre';
@@ -214,6 +215,14 @@ export const RESOURCE_META: Record<
     ringHex: '#67E8F9',
     bgTop: '#155E75',
     bgBot: '#081B26',
+  },
+  lockstone: {
+    label: 'Aether Lockstone',
+    shortLabel: 'Lockstone',
+    accentClass: 'text-fuchsia-300',
+    ringHex: '#D946EF',
+    bgTop: '#4A044E',
+    bgBot: '#150821',
   },
   energy: {
     label: 'Energy',
@@ -721,6 +730,31 @@ export const ResourceSprite: React.FC<{
           <Px x={8} y={17} w={8} h={3} f="#B45309" />
           <Px x={9} y={9} w={6} h={6} f="#FEF9C3" />
           <Px x={11} y={11} w={2} h={2} f="#FFFFFF" />
+        </g>
+      )}
+
+      {kind === 'lockstone' && (
+        <g>
+          {/* Faceted violet-gold Aether Lockstone */}
+          <Px x={9} y={2} w={6} h={2} f={INK} />
+          <Px x={7} y={4} w={10} h={4} f={INK} />
+          <Px x={5} y={8} w={14} h={10} f={INK} />
+          <Px x={7} y={18} w={10} h={3} f={INK} />
+          <Px x={9} y={21} w={6} h={1} f={INK} />
+          {/* Golden lock shackle crest */}
+          <Px x={9} y={3} w={6} h={1} f="#FDE047" />
+          <Px x={8} y={4} w={2} h={4} f="#FACC15" />
+          <Px x={14} y={4} w={2} h={4} f="#EAB308" />
+          <Px x={10} y={4} w={4} h={4} f="#2E1065" />
+          {/* Lockstone gem body */}
+          <Px x={6} y={8} w={12} h={10} f="#A855F7" />
+          <Px x={7} y={9} w={10} h={8} f="#C026D3" />
+          <Px x={8} y={10} w={8} h={6} f="#E879F9" />
+          <Px x={8} y={17} w={8} h={3} f="#6B21A8" />
+          {/* Keyhole rune core */}
+          <Px x={11} y={11} w={2} h={2} f="#FEF08A" />
+          <Px x={11} y={13} w={2} h={3} f="#FDE047" />
+          <Px x={7} y={9} w={2} h={3} f="#FAE8FF" />
         </g>
       )}
 

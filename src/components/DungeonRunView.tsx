@@ -1131,6 +1131,12 @@ export const DungeonRunView: React.FC<DungeonRunViewProps> = ({
                   <span className="text-cyan-200 font-bold">+{endRewards.iceDew}</span>
                 </div>
               )}
+              {endRewards.lockstones > 0 && (
+                <div className="flex items-center gap-1.5" title="Aether Lockstones">
+                  <ResourceSprite kind="lockstone" size={16} />
+                  <span className="text-fuchsia-300 font-bold">+{endRewards.lockstones}</span>
+                </div>
+              )}
               <div className="flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
                 <span className="text-cyan-300 font-bold">

@@ -143,11 +143,19 @@ export const CodexView: React.FC<{
   const [query, setQuery] = useState<string>('');
 
   const [selectedGear, setSelectedGear] = useState<CodexGearEntry | null>(null);
+  const [previewGearLv, setPreviewGearLv] = useState<number>(1);
+  const [previewSlotLv, setPreviewSlotLv] = useState<number>(1);
   const [selectedEnemy, setSelectedEnemy] = useState<CodexEnemyEntry | null>(null);
   const [volumeTab, setVolumeTab] = useState<VolumeTab>('brews');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [gearFilterTab, setGearFilterTab] = useState<'tier' | 'slot' | 'rarity' | 'class'>('tier');
   const [enemyFilterTab, setEnemyFilterTab] = useState<'tier' | 'faction'>('tier');
+
+  const openGearInspector = (entry: CodexGearEntry) => {
+    setSelectedGear(entry);
+    setPreviewGearLv(entry.lockedGearLevel ?? entry.minGearLevel);
+    setPreviewSlotLv(Math.max(1, state.slotLevels?.[entry.slot] ?? 1));
+  };
 
   const discoveredGear = useMemo(() => collectDiscoveredGearTokens(state), [state]);
   const discoveredEnemies = useMemo(() => collectDiscoveredEnemyIds(state), [state]);
@@ -975,21 +983,27 @@ export const CodexView: React.FC<{
               {filteredGear.map((entry) => {
                 const isUnlocked = discoveredGear.has(entry.id);
                 const rarConf = RARITY_CONFIG[entry.rarity];
-                const baseStats = getGearStats(entry.sampleItem, 1);
-                const statSummary = [
-                  baseStats.atk > 0 ? `ATK +${baseStats.atk}` : null,
-                  baseStats.def > 0 ? `DEF +${baseStats.def}` : null,
-                  baseStats.hp > 0 ? `HP +${baseStats.hp}` : null,
-                  baseStats.spd > 0 ? `SPD +${baseStats.spd}` : null,
+                const sampleBase = entry.sampleItem;
+                const statTypes = [
+                  sampleBase.baseAtk > 0 ? 'ATK' : null,
+                  sampleBase.baseDef > 0 ? 'DEF' : null,
+                  sampleBase.baseHp > 0 ? 'HP' : null,
+                  sampleBase.baseSpd > 0 ? 'SPD' : null,
                 ]
                   .filter(Boolean)
                   .join(' · ');
+                const lvRangeLabel =
+                  typeof entry.lockedGearLevel === 'number'
+                    ? `Fixed Lv.${entry.lockedGearLevel}`
+                    : entry.minGearLevel === entry.maxGearLevel
+                    ? `Drop Lv.${entry.minGearLevel}`
+                    : `Drop Lv.${entry.minGearLevel}–${entry.maxGearLevel}`;
 
                 return (
                   <button
                     key={entry.id}
                     type="button"
-                    onClick={() => setSelectedGear(entry)}
+                    onClick={() => openGearInspector(entry)}
                     className={`text-left rounded-2xl p-3 border-2 transition-transform hover:-translate-y-0.5 flex items-center gap-3 ${
                       isUnlocked
                         ? 'bg-[#19202E] border-slate-600/80 hover:border-[#B9D86A]'
@@ -1047,8 +1061,10 @@ export const CodexView: React.FC<{
                         </span>
                       </div>
 
-                      <div className="mt-1 text-[10px] font-mono-num text-slate-400 truncate">
-                        {statSummary}
+                      <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono-num text-slate-400 truncate">
+                        <span className="text-amber-300 font-bold">{lvRangeLabel}</span>
+                        <span>·</span>
+                        <span className="truncate">Scales: {statTypes || 'Power'}</span>
                       </div>
                     </div>
                   </button>
@@ -1731,7 +1747,16 @@ export const CodexView: React.FC<{
       {/* GEAR INSPECTOR MODAL */}
       {selectedGear && (() => {
         const rar = RARITY_CONFIG[selectedGear.rarity];
-        const gearStats = getGearStats(selectedGear.sampleItem, 1);
+        const isLockedLv = typeof selectedGear.lockedGearLevel === 'number';
+        const effectiveGearLv = isLockedLv
+          ? (selectedGear.lockedGearLevel as number)
+          : Math.max(selectedGear.minGearLevel, Math.min(selectedGear.maxGearLevel, previewGearLv));
+        const maxSlotPreview = selectedGear.tier >= 2 ? 75 : 30;
+        const effectiveSlotLv = Math.max(1, Math.min(maxSlotPreview, previewSlotLv));
+        const previewStats = getGearStats(
+          { ...selectedGear.sampleItem, gearLevel: effectiveGearLv },
+          effectiveSlotLv
+        );
         const isUnlocked = discoveredGear.has(selectedGear.id);
         const substatSlots =
           selectedGear.rarity === 'legendary'
@@ -1743,10 +1768,10 @@ export const CodexView: React.FC<{
             : 0;
 
         const statRows = [
-          gearStats.atk > 0 ? { label: 'ATK', val: gearStats.atk } : null,
-          gearStats.def > 0 ? { label: 'DEF', val: gearStats.def } : null,
-          gearStats.hp > 0 ? { label: 'HP', val: gearStats.hp } : null,
-          gearStats.spd > 0 ? { label: 'SPD', val: gearStats.spd } : null,
+          previewStats.atk > 0 ? { label: 'ATK', val: previewStats.atk } : null,
+          previewStats.def > 0 ? { label: 'DEF', val: previewStats.def } : null,
+          previewStats.hp > 0 ? { label: 'HP', val: previewStats.hp } : null,
+          previewStats.spd > 0 ? { label: 'SPD', val: previewStats.spd } : null,
         ].filter((r): r is { label: string; val: number } => Boolean(r));
 
         return (
@@ -1816,6 +1841,11 @@ export const CodexView: React.FC<{
                           </>
                         )}
                       </span>
+                      <span className="px-2 py-0.5 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[10px] font-bold font-mono-num">
+                        {isLockedLv
+                          ? `Fixed Drop Lv.${selectedGear.lockedGearLevel}`
+                          : `Drop Range Lv.${selectedGear.minGearLevel}–${selectedGear.maxGearLevel}`}
+                      </span>
                       {substatSlots > 0 && (
                         <span className="px-2 py-0.5 rounded bg-orange-950/60 border border-orange-500/40 text-orange-300 text-[10px] font-bold">
                           +{substatSlots} Substat Slot{substatSlots > 1 ? 's' : ''}
@@ -1825,11 +1855,56 @@ export const CodexView: React.FC<{
                   </div>
                 </div>
 
-                {/* Base Stats */}
-                <div className="rounded-xl bg-[#131722] border border-slate-700/80 p-3">
-                  <div className="text-[10px] font-bold text-slate-400 mb-2">
-                    Base Stats ({rar.label} · T{selectedGear.tier})
+                {/* Level-Scaled Stat Preview (stats depend on Drop Lv. & Slot Lv.) */}
+                <div className="rounded-xl bg-[#131722] border border-slate-700/80 p-3 flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="text-[10px] font-bold text-slate-300">
+                      Stat Scaling Preview ({rar.label} · T{selectedGear.tier})
+                    </div>
+                    <span className="text-[10px] text-slate-400">
+                      Scales with Drop Lv. &amp; Slot Lv.
+                    </span>
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[10px] font-mono-num">
+                    <div className="p-2 rounded-lg bg-[#0B0E14] border border-slate-800">
+                      <div className="flex items-center justify-between text-slate-400 mb-1">
+                        <span>Gear Level</span>
+                        <span className="text-amber-300 font-extrabold">Lv.{effectiveGearLv}</span>
+                      </div>
+                      {isLockedLv || selectedGear.minGearLevel === selectedGear.maxGearLevel ? (
+                        <div className="text-[10px] text-slate-500">
+                          Locked at Lv.{effectiveGearLv}
+                        </div>
+                      ) : (
+                        <input
+                          type="range"
+                          min={selectedGear.minGearLevel}
+                          max={selectedGear.maxGearLevel}
+                          value={effectiveGearLv}
+                          onChange={(e) => setPreviewGearLv(Number(e.target.value))}
+                          className="w-full accent-amber-400 cursor-pointer"
+                          aria-label="Preview gear drop level"
+                        />
+                      )}
+                    </div>
+                    <div className="p-2 rounded-lg bg-[#0B0E14] border border-slate-800">
+                      <div className="flex items-center justify-between text-slate-400 mb-1">
+                        <span>Slot Upgrade Level</span>
+                        <span className="text-sky-300 font-extrabold">Slot Lv.{effectiveSlotLv}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={maxSlotPreview}
+                        value={effectiveSlotLv}
+                        onChange={(e) => setPreviewSlotLv(Number(e.target.value))}
+                        className="w-full accent-sky-400 cursor-pointer"
+                        aria-label="Preview equipment slot level"
+                      />
+                    </div>
+                  </div>
+
                   <div
                     className={`grid gap-2 text-center font-mono-num ${
                       statRows.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'

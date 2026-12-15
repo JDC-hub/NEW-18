@@ -151,6 +151,12 @@ export const RESOURCE_EXPLANATIONS: Record<ResourceKind, ResourceExplanationInfo
     jumpLabel: 'Cathedral',
     jumpTarget: 'cathedral',
   },
+  lockstone: {
+    source: 'Jade Sanctum, Sunforge Core, Deep Mines (Sub-30+) & High Bounties',
+    use: 'Lock 1 favored substat when rerolling Mythic+ gear',
+    jumpLabel: 'Boss Trials',
+    jumpTarget: 'trials',
+  },
   energy: {
     source: 'Vanguard Manor Hearth Rest & Passive Regen',
     use: 'Enter dungeons, trials & raids',
@@ -205,6 +211,8 @@ export function getResourceAmount(state: GameState, kind: ResourceKind): number 
       return state.materials.tideKelp ?? 0;
     case 'iceDew':
       return state.materials.iceDew ?? 0;
+    case 'lockstone':
+      return state.lockTokens ?? 0;
     case 'energy':
       return state.energy;
   }

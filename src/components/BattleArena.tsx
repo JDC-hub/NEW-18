@@ -763,6 +763,7 @@ interface BattleArenaProps {
     minesSubFloorCleared?: number;
     frostspireDifficulty?: 'normal' | 'hard';
     frostspireCrests?: number;
+    lockstones?: number;
     droppedGear?: GearItem;
     isTrial?: boolean;
     defeatedEnemyName?: string;
@@ -1405,6 +1406,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         : undefined;
     const frostspireCrests =
       frostspireDifficulty === 'hard' ? 2 : frostspireDifficulty === 'normal' ? 1 : 0;
+    const lockstones =
+      minesDef && minesDef.isBossDepth && minesDef.subFloor >= 35
+        ? minesDef.subFloor >= 75
+          ? 2
+          : 1
+        : isBossClear &&
+          !trialStage?.mercenaryId &&
+          activeStage.continentId === 'earth' &&
+          stageEnemyLevel >= 55 &&
+          Math.random() < 0.4
+        ? 1
+        : 0;
     const promoMaterial = !trialStage
       ? rollStoryPromoMaterial(activeStage.id, isFinalWave, hasElite, stageEnemyLevel)
       : null;
@@ -1445,6 +1458,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       minesSubFloorCleared: activeStage.minesSubFloor,
       frostspireDifficulty,
       frostspireCrests,
+      lockstones,
       droppedGear,
       isTrial: Boolean(trialStage),
       defeatedEnemyName: bossEnemy?.name,
@@ -1460,6 +1474,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       astralOre > 0 ? `+${astralOre} Astral` : null,
       spiritDew > 0 ? `+${spiritDew} Dew` : null,
       soulFruit > 0 ? `+${soulFruit} Fruit` : null,
+      lockstones > 0 ? `+${lockstones} Lock` : null,
       potionIngredient
         ? `+${potionIngredient.count} ${CONTINENT_POTION_INGREDIENTS[potionIngredient.key].name}`
         : null,
@@ -1595,6 +1610,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     multiplier: number,
     flatBonus: number,
     element: SkillDef['element'] | undefined,
+    isSkillOrUlt: boolean,
     isUltimate: boolean,
     simShield: number,
     simArmor: number
@@ -1631,9 +1647,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     const isBossUnit = unit.tier === 'miniboss' || unit.tier === 'boss' || unit.tier === 'continent_boss' || unit.tier === 'overlord';
     const bossSlayerMult =
       dungeonRoom && isBossUnit ? 1 + dungeonRoom.buffs.bossDmgPct / 100 : 1;
+    const skillBonusMult = isSkillOrUlt ? 1 + (s.skillDmgBonus ?? 0) / 100 : 1;
     const levelMods = getLevelDeltaCombatModifiers(heroLevelRef.current, unit.level);
-    const baseRaw = (flatBonus + s.atk * heroAtkMult * multiplier) * bossSlayerMult;
-    const defMitigation = Math.max(0.2, baseRaw / (baseRaw + unit.def * 0.85));
+    const baseRaw =
+      (flatBonus + s.atk * heroAtkMult * multiplier) * bossSlayerMult * skillBonusMult;
+    const effectiveUnitDef = Math.max(0, unit.def * (1 - (s.defPen ?? 0) / 100));
+    const defMitigation = Math.max(0.2, baseRaw / (baseRaw + effectiveUnitDef * 0.85));
     const baseDmg = baseRaw * defMitigation * levelMods.outMult;
     const rawDmg = Math.max(4, Math.round(baseDmg * critMult * elMult * enemyDrMult * variance));
 
@@ -1644,9 +1663,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     let hpDmg = 0;
     let brokeShield = false;
     let brokeArmor = false;
+    const penShatterBoost = 1 + (s.defPen ?? 0) / 140;
 
     if (simShield > 0) {
-      const shieldBreakMult = isUltimate || isWeak ? 1.65 : isShieldResisted ? 0.45 : 1.15;
+      const shieldBreakMult =
+        (isUltimate || isWeak ? 1.65 : isShieldResisted ? 0.45 : 1.15) * penShatterBoost;
       const effectiveShieldHit = Math.max(2, Math.round(rem * shieldBreakMult));
       shieldDmg = Math.min(simShield, effectiveShieldHit);
       if (shieldDmg >= simShield) {
@@ -1656,10 +1677,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     }
 
     if (rem > 0 && simArmor > 0) {
-      armorDmg = Math.min(simArmor, rem);
+      const effectiveArmorHit = Math.max(1, Math.round(rem * penShatterBoost));
+      armorDmg = Math.min(simArmor, effectiveArmorHit);
       if (armorDmg >= simArmor) {
         brokeArmor = true;
-        rem = Math.round((rem - armorDmg) * 1.2);
+        rem = Math.round(Math.max(0, rem - armorDmg / penShatterBoost) * 1.2);
       } else {
         rem = Math.max(1, Math.round(rem * 0.45));
       }
@@ -1727,6 +1749,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           partMult,
           partFlat,
           element,
+          isSkill || isUltimate,
           isUltimate,
           curShield,
           curArmor
@@ -1871,6 +1894,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         const chip = Math.max(4, Math.round(primaryTotal * 0.08));
         setHeroHp((hp) => Math.max(1, hp - chip));
         addPopup(`-${chip} THORNS`, 'hero');
+      }
+
+      // Lifesteal healing (scaled softly on multi-hit skills)
+      const totalDealtHp = Array.from(unitHpTotals.values()).reduce((sum, v) => sum + v, 0);
+      const lifestealPct = statsRef.current.lifesteal ?? 0;
+      if (lifestealPct > 0 && totalDealtHp > 0) {
+        const hitScale = hitCount > 1 ? 1 / Math.sqrt(hitCount) : 1;
+        const lsHeal = Math.max(1, Math.round((totalDealtHp * lifestealPct * hitScale) / 100));
+        setHeroHp((hp) => (hp > 0 ? Math.min(statsRef.current.maxHp, hp + lsHeal) : 0));
+        addPopup(`+${formatCompact(lsHeal)} LEECH`, 'hero', false, true, false, -14, -14);
       }
 
       let allDeadAfter = false;
@@ -2056,6 +2089,19 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             ? 1.32
             : 1.0;
 
+        const tryApplyHeroDebuff = (debuff: CombatEffect, popupLabel?: string) => {
+          if (guardActive) return;
+          const resPct = statsRef.current.statusResist ?? 0;
+          if (resPct > 0 && Math.random() * 100 < resPct) {
+            addPopup('RESISTED!', 'hero', false, true, false, 0, -14);
+            return;
+          }
+          setHeroEffects((prev) => upsertEffect(prev, debuff));
+          if (popupLabel) {
+            addPopup(popupLabel, 'hero', false, false, false, 0, -12);
+          }
+        };
+
         let leadSelfBuff: CombatEffect | null = null;
         if (intent.kind === 'skill' && intent.skill) {
           const sk = intent.skill;
@@ -2072,23 +2118,24 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             addPopup(`${sk.selfBuff.name.toUpperCase()}!`, 'enemy', false, true, false, 0, -10, leader.uid);
           }
 
-          if (sk.applyDebuff && !guardActive) {
-            setHeroEffects((prev) =>
-              upsertEffect(prev, {
-                id: sk.applyDebuff!.id,
-                name: sk.applyDebuff!.name,
+          if (sk.applyDebuff) {
+            tryApplyHeroDebuff(
+              {
+                id: sk.applyDebuff.id,
+                name: sk.applyDebuff.name,
                 kind: 'debuff',
-                turns: sk.applyDebuff!.turns,
-                value: sk.applyDebuff!.value,
-                color: sk.applyDebuff!.color,
-                desc: sk.applyDebuff!.desc,
-              })
+                turns: sk.applyDebuff.turns,
+                value: sk.applyDebuff.value,
+                color: sk.applyDebuff.color,
+                desc: sk.applyDebuff.desc,
+              },
+              sk.applyDebuff.name.toUpperCase()
             );
-            addPopup(sk.applyDebuff.name.toUpperCase(), 'hero');
           }
         }
 
         const guardMult = guardActive ? 0.45 : 1;
+        const dmgRedMult = 1 - Math.min(30, statsRef.current.dmgRed ?? 0) / 100;
         const packLeadFactor = flanker ? 0.86 : 1.0;
         const leadLevelMods = getLevelDeltaCombatModifiers(heroLevelRef.current, leader.level);
         const leadRaw =
@@ -2096,7 +2143,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         const mitigation = Math.max(0.24, leadRaw / (leadRaw + effectiveDef * 0.72));
         const leadDmg = Math.max(
           3,
-          Math.round(leadRaw * mitigation * markedMult * guardMult * (0.92 + Math.random() * 0.16))
+          Math.round(
+            leadRaw * mitigation * markedMult * guardMult * dmgRedMult * (0.92 + Math.random() * 0.16)
+          )
         );
 
         const slashId = vfxCounter.current++;
@@ -2151,7 +2200,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             const flankRaw = flanker.atk * 0.55 * flankLevelMods.inMult;
             const flankDmg = Math.max(
               2,
-              Math.round(flankRaw * mitigation * markedMult * guardMult * (0.9 + Math.random() * 0.2))
+              Math.round(
+                flankRaw * mitigation * markedMult * guardMult * dmgRedMult * (0.9 + Math.random() * 0.2)
+              )
             );
             setHeroAction('hit');
             addPopup(`-${formatCompact(flankDmg)}`, 'hero', false, false, false, 18, -8);
@@ -2217,9 +2268,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   desc: 'Reflects chip damage',
                 });
                 addPopup('WARLORD STANCE!', 'enemy', false, true, false, 0, -14, unit.uid);
-              } else if (mechId === 'abyssal_eclipse' && nextTurnCount % 3 === 0 && !guardActive) {
-                setHeroEffects((hpEff) =>
-                  upsertEffect(hpEff, {
+              } else if (mechId === 'abyssal_eclipse' && nextTurnCount % 3 === 0) {
+                tryApplyHeroDebuff(
+                  {
                     id: 'marked',
                     name: 'Eclipse Mark',
                     kind: 'debuff',
@@ -2227,9 +2278,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     value: 20,
                     color: '#F43F5E',
                     desc: '+20% damage taken',
-                  })
+                  },
+                  'ECLIPSE MARK'
                 );
-                addPopup('ECLIPSE MARK', 'hero', false, false, false, 0, -12);
               } else if (
                 mechId === 'commanders_banner' &&
                 nextTurnCount % 2 === 0 &&
@@ -2266,20 +2317,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     desc: '+20% ATK',
                   });
                 }
-                if (!guardActive) {
-                  setHeroEffects((hpEff) =>
-                    upsertEffect(hpEff, {
-                      id: 'armor_break',
-                      name: 'Tectonic Fracture',
-                      kind: 'debuff',
-                      turns: 2,
-                      value: 25,
-                      color: '#F59E0B',
-                      desc: '-25% DEF',
-                    })
-                  );
-                  addPopup('TECTONIC FRACTURE', 'hero', false, false, false, 0, -12);
-                }
+                tryApplyHeroDebuff(
+                  {
+                    id: 'armor_break',
+                    name: 'Tectonic Fracture',
+                    kind: 'debuff',
+                    turns: 2,
+                    value: 25,
+                    color: '#F59E0B',
+                    desc: '-25% DEF',
+                  },
+                  'TECTONIC FRACTURE'
+                );
                 addPopup('SPLIT-MESA BASTION!', 'enemy', false, true, false, 0, -14, unit.uid);
               } else if (mechId === 'tectonic_bulwark' && nextTurnCount % 2 === 0 && unit.armor > 0) {
                 nextEff = upsertEffect(nextEff, {
@@ -2304,19 +2353,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               } else if (mechId === 'void_fault' && nextTurnCount % 2 === 0 && nextHp <= unit.maxHp * 0.65) {
                 setLightCharge((c) => Math.max(0, c - 10));
                 addPopup('VOID FAULT (-10% ✦)', 'hero', false, false, false, 0, -14);
-                if (!guardActive) {
-                  setHeroEffects((hpEff) =>
-                    upsertEffect(hpEff, {
-                      id: 'marked',
-                      name: 'Fault Mark',
-                      kind: 'debuff',
-                      turns: 2,
-                      value: 20,
-                      color: '#A855F7',
-                      desc: '+20% damage taken',
-                    })
-                  );
-                }
+                tryApplyHeroDebuff({
+                  id: 'marked',
+                  name: 'Fault Mark',
+                  kind: 'debuff',
+                  turns: 2,
+                  value: 20,
+                  color: '#A855F7',
+                  desc: '+20% damage taken',
+                });
               } else if (mechId === 'solar_crucible' && nextTurnCount % 2 === 0) {
                 nextEff = upsertEffect(nextEff, {
                   id: 'frenzy',
@@ -2328,22 +2373,18 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   desc: '+20% ATK',
                 });
                 addPopup('SOLAR CRUCIBLE!', 'enemy', false, true, false, 0, -14, unit.uid);
-                if (!guardActive) {
-                  setHeroEffects((hpEff) =>
-                    upsertEffect(hpEff, {
-                      id: 'burn',
-                      name: 'Crucible Burn',
-                      kind: 'debuff',
-                      turns: 2,
-                      value: 5,
-                      color: '#F97316',
-                      desc: '5% max HP burn per turn',
-                    })
-                  );
-                }
-              } else if (mechId === 'canyon_ambush' && nextTurnCount % 3 === 0 && !guardActive) {
-                setHeroEffects((hpEff) =>
-                  upsertEffect(hpEff, {
+                tryApplyHeroDebuff({
+                  id: 'burn',
+                  name: 'Crucible Burn',
+                  kind: 'debuff',
+                  turns: 2,
+                  value: 5,
+                  color: '#F97316',
+                  desc: '5% max HP burn per turn',
+                });
+              } else if (mechId === 'canyon_ambush' && nextTurnCount % 3 === 0) {
+                tryApplyHeroDebuff(
+                  {
                     id: 'marked',
                     name: 'Ambush Mark',
                     kind: 'debuff',
@@ -2351,7 +2392,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     value: 20,
                     color: '#818CF8',
                     desc: '+20% damage taken',
-                  })
+                  },
+                  'AMBUSH MARK'
                 );
                 nextEff = upsertEffect(nextEff, {
                   id: 'frenzy',

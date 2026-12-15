@@ -1744,6 +1744,7 @@ export interface DungeonRolledRewards {
   spiritDew: number;
   soulFruit: number;
   iceDew: number;
+  lockstones: number;
   primaryGear: GearItem;
   bonusGear?: GearItem;
   breakdown: DungeonScoreBreakdown;
@@ -1906,6 +1907,20 @@ export function rollDungeonCompletionRewards(params: {
       : 0;
   const iceDew = isAct2 ? 0 : Math.max(2, Math.round((isHard ? 5 : 3) * mult));
 
+  let lockstones = 0;
+  if (dungeonId === 'jade_fault_sanctum') {
+    if (t.rank === 'S') lockstones = isHard ? 2 : 1;
+    else if (t.rank === 'A') lockstones = isHard ? 1 : Math.random() < 0.55 ? 1 : 0;
+    else if (t.rank === 'B' && Math.random() < 0.3) lockstones = 1;
+  } else if (dungeonId === 'obsidian_sunforge_core') {
+    if (t.rank === 'S') lockstones = isInsane ? 3 : isHard ? 2 : 1;
+    else if (t.rank === 'A') lockstones = isInsane ? 2 : 1;
+    else if (t.rank === 'B') lockstones = isInsane ? 1 : Math.random() < 0.5 ? 1 : 0;
+    else if (t.rank === 'C' && isInsane && Math.random() < 0.4) lockstones = 1;
+  } else if (dungeonId === 'sun_pyramid' && t.rank === 'S' && isHard && Math.random() < 0.5) {
+    lockstones = 1;
+  }
+
   const primaryGear = rollGearByRatingTier(dungeonId, params.difficulty, t, params.heroClass);
   const bonusGear =
     t.bonusGearChance > 0 && Math.random() < t.bonusGearChance
@@ -1926,6 +1941,7 @@ export function rollDungeonCompletionRewards(params: {
     spiritDew,
     soulFruit,
     iceDew,
+    lockstones,
     primaryGear,
     bonusGear,
     breakdown: params.breakdown,

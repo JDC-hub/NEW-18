@@ -11,6 +11,7 @@ import {
   FamiliarSkillNodeId,
   GameState,
   GearItem,
+  GearSubstatId,
   HeroClassId,
   LoadoutPreset,
   MaterialBag,
@@ -60,7 +61,10 @@ import {
   SKILLS,
   SKILL_MAX_STARS,
   STAGES,
+  MYTHIC_PLUS_RARITIES,
   STONE_DUNGEON_STAGES,
+  SUBSTAT_LOCK_TOKEN_COST,
+  SUBSTAT_LOCKED_REROLL_GOLD_COST,
   SUBSTAT_REROLL_GOLD_COST,
   SUBSTAT_REROLL_TOKEN_COST,
   TERRAVORA_BOSS_TRIAL_STAGES,
@@ -785,6 +789,7 @@ function parseSavedState(raw: string): GameState | null {
       autoGarrisonTopUp: Boolean(parsed.autoGarrisonTopUp ?? base.autoGarrisonTopUp ?? false),
       overflowExp: Math.max(0, Math.floor(Number(parsed.overflowExp ?? base.overflowExp ?? 0))),
       rerollTokens: Math.max(0, Math.floor(Number(parsed.rerollTokens ?? base.rerollTokens ?? 0))),
+      lockTokens: Math.max(0, Math.floor(Number(parsed.lockTokens ?? base.lockTokens ?? 0))),
       activeCauldronBuff:
         parsed.activeCauldronBuff &&
         typeof parsed.activeCauldronBuff === 'object' &&
@@ -1253,6 +1258,7 @@ export default function App() {
       minesSubFloorCleared?: number;
       frostspireDifficulty?: 'normal' | 'hard';
       frostspireCrests?: number;
+      lockstones?: number;
       droppedGear?: GearItem;
       isTrial?: boolean;
       defeatedEnemyName?: string;
@@ -1510,6 +1516,7 @@ export default function App() {
           : rewards.refinedOre ?? 0;
         const finalSpiritDewGain = (rewards.spiritDew ?? 0) + (mercScaled?.spiritDew ?? 0);
         const finalSoulFruitGain = (rewards.soulFruit ?? 0) + (mercScaled?.soulFruit ?? 0);
+        const finalLockstoneGain = (rewards.lockstones ?? 0) + (mercScaled?.lockstones ?? 0);
         const clearedMaterialId =
           trialStage && trialStage.id >= 91 && trialStage.id <= 96 ? trialStage.id : null;
         const nextClearedMaterialDungeons =
@@ -1681,6 +1688,7 @@ export default function App() {
             prev.frostspireHardCleared || frostspireDifficulty === 'hard'
           ),
           frostspireCrests: (prev.frostspireCrests ?? 0) + (rewards.frostspireCrests ?? 0),
+          lockTokens: (prev.lockTokens ?? 0) + finalLockstoneGain,
           clearedMaterialDungeons: nextClearedMaterialDungeons,
           bountyHeat: nextBountyHeat,
           discoveredMercenaries: nextDiscoveredMercenaries,
@@ -1780,6 +1788,7 @@ export default function App() {
       if ((rewards.seals ?? 0) > 0) lootItems.push({ kind: 'prayerSeals', label: `+${rewards.seals}` });
       if ((rewards.spiritDew ?? 0) > 0) lootItems.push({ kind: 'spiritDew', label: `+${rewards.spiritDew}` });
       if ((rewards.soulFruit ?? 0) > 0) lootItems.push({ kind: 'soulFruit', label: `+${rewards.soulFruit}` });
+      if ((rewards.lockstones ?? 0) > 0) lootItems.push({ kind: 'lockstone', label: `+${rewards.lockstones}` });
       if (rewards.promoMaterial) {
         lootItems.push({
           kind: rewards.promoMaterial.key,
@@ -2093,15 +2102,26 @@ export default function App() {
     showToast(`Auto-equipped ${changedCount} upgrade${changedCount > 1 ? 's' : ''}!`);
   };
 
-  const handleRerollSubstats = (slot: EquipSlot) => {
+  const handleRerollSubstats = (slot: EquipSlot, lockedSubstatId?: GearSubstatId) => {
     const item = state.equipped[slot];
     if (!item || !LEGENDARY_PLUS_RARITIES.includes(item.rarity)) return;
+    const useLock = Boolean(
+      lockedSubstatId &&
+        MYTHIC_PLUS_RARITIES.includes(item.rarity) &&
+        item.substats?.some((s) => s.id === lockedSubstatId)
+    );
+    const goldCost = useLock ? SUBSTAT_LOCKED_REROLL_GOLD_COST : SUBSTAT_REROLL_GOLD_COST;
+
     if ((state.rerollTokens ?? 0) < SUBSTAT_REROLL_TOKEN_COST) {
       showToast(`Need ${SUBSTAT_REROLL_TOKEN_COST} Reroll Crystal`);
       return;
     }
-    if (state.gold < SUBSTAT_REROLL_GOLD_COST) {
-      showToast(`Need ${SUBSTAT_REROLL_GOLD_COST}G`);
+    if (useLock && (state.lockTokens ?? 0) < SUBSTAT_LOCK_TOKEN_COST) {
+      showToast(`Need ${SUBSTAT_LOCK_TOKEN_COST} Aether Lockstone`);
+      return;
+    }
+    if (state.gold < goldCost) {
+      showToast(`Need ${goldCost}G`);
       return;
     }
     sound.playUpgrade();
@@ -2110,15 +2130,22 @@ export default function App() {
       if (!cur) return prev;
       return {
         ...prev,
-        gold: prev.gold - SUBSTAT_REROLL_GOLD_COST,
+        gold: prev.gold - goldCost,
         rerollTokens: Math.max(0, (prev.rerollTokens ?? 0) - SUBSTAT_REROLL_TOKEN_COST),
+        lockTokens: useLock
+          ? Math.max(0, (prev.lockTokens ?? 0) - SUBSTAT_LOCK_TOKEN_COST)
+          : prev.lockTokens ?? 0,
         equipped: {
           ...prev.equipped,
-          [slot]: rerollGearSubstats(cur),
+          [slot]: rerollGearSubstats(cur, useLock ? lockedSubstatId : undefined),
         },
       };
     });
-    showToast(`Rerolled ${item.name} substats!`);
+    showToast(
+      useLock
+        ? `Locked & rerolled ${item.name} substats!`
+        : `Rerolled ${item.name} substats!`
+    );
   };
 
   const handleSavePreset = (slotIndex: number) => {
@@ -4717,6 +4744,7 @@ export default function App() {
         ...updated,
         prayerSeals: updated.prayerSeals + getAmt('prayerSeals'),
         skillEssence: updated.skillEssence + getAmt('skillEssence'),
+        lockTokens: (prev.lockTokens ?? 0) + getAmt('lockstone'),
         materials: {
           ...updated.materials,
           stone: (updated.materials.stone ?? 0) + getAmt('stone'),
@@ -4932,6 +4960,7 @@ export default function App() {
           frostspireCrests: isFrost
             ? (prev.frostspireCrests ?? 0) + rewards.crests
             : prev.frostspireCrests ?? 0,
+          lockTokens: (prev.lockTokens ?? 0) + (rewards.lockstones ?? 0),
           classBadges: {
             ...updated.classBadges,
             [updated.heroClass]: (updated.classBadges[updated.heroClass] ?? 0) + 2,
@@ -4949,10 +4978,11 @@ export default function App() {
             `[${RARITY_CONFIG[g.rarity].label}] ${g.name}${g.gearLevel ? ` Lv.${g.gearLevel}` : ''}`
         )
         .join(' + ');
+      const lockNote = rewards.lockstones > 0 ? ` · +${rewards.lockstones} Lockstone` : '';
       showToast(
         isFrost
           ? `Rank ${rewards.breakdown.rank} Collected! +${rewards.crests} Crest · ${gearSummary}`
-          : `Rank ${rewards.breakdown.rank} Cleared! ${gearSummary}`
+          : `Rank ${rewards.breakdown.rank} Cleared! ${gearSummary}${lockNote}`
       );
     },
     [applyExpAndRewards, showToast]

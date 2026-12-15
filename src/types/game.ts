@@ -15,7 +15,18 @@ export type Rarity =
 
 export type GearClassVariant = 'neutral' | 'swordsman' | 'mage';
 
-export type GearSubstatId = 'critRate' | 'critDmg' | 'lightGain';
+export type GearSubstatId =
+  | 'critRate'
+  | 'critDmg'
+  | 'lightGain'
+  | 'atkPct'
+  | 'hpPct'
+  | 'defPct'
+  | 'defPen'
+  | 'skillDmg'
+  | 'dmgRed'
+  | 'lifesteal'
+  | 'statusResist';
 
 export interface GearSubstat {
   id: GearSubstatId;
@@ -444,6 +455,14 @@ export interface ComputedStats {
   critRate: number;
   critDmg: number;
   lightGainBonus: number;
+  atkPctBonus: number;
+  hpPctBonus: number;
+  defPctBonus: number;
+  defPen: number;
+  skillDmgBonus: number;
+  dmgRed: number;
+  lifesteal: number;
+  statusResist: number;
   combatPower: number;
 }
 
@@ -652,6 +671,7 @@ export interface GameState {
   autoGarrisonTopUp?: boolean;
   overflowExp?: number;
   rerollTokens?: number;
+  lockTokens?: number;
   activeCauldronBuff?: ActiveCauldronBuff | null;
   dailyBountiesDay?: string;
   dailyBountyProgress?: Partial<Record<DailyBountyMetric, number>>;

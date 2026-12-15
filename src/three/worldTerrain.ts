@@ -100,9 +100,9 @@ function getTerrainColor(
     } else if (mesaT > 0.45) {
       out.lerp(_earthOchre, (mesaT - 0.45) * 0.55);
     }
-    const dVault = Math.hypot(x - 250, z - 92);
-    if (dVault < 22.0) {
-      out.lerp(_earthAmberGlow, (1 - dVault / 22.0) * 0.52);
+    const dVault = Math.hypot(x - 286, z - 108);
+    if (dVault < 24.0) {
+      out.lerp(_earthAmberGlow, (1 - dVault / 24.0) * 0.52);
     }
     if (reclaimedIds.includes('earth')) {
       out.lerp(_reclaimTint, 0.14);
@@ -197,19 +197,19 @@ export interface OceanShaderHandle {
 }
 
 /**
- * Generates an RGBA coastal bathymetry & shoreline-distance DataTexture covering [-240..560, -230..330]
+ * Generates an RGBA coastal bathymetry & shoreline-distance DataTexture covering [-240..660, -230..410]
  * so the ocean shader can render turquoise lagoons, shallow foam crests, and deep Pelagos/Terravora strait currents.
  */
 export function createCoastalDepthTexture(chaosUnlocked: boolean): THREE.DataTexture {
-  const w = 320;
-  const h = 224;
+  const w = 360;
+  const h = 256;
   const landMask = new Float32Array(w * h);
   const heightArr = new Float32Array(w * h);
 
   for (let iz = 0; iz < h; iz++) {
-    const wz = -230 + (iz / (h - 1)) * 560;
+    const wz = -230 + (iz / (h - 1)) * 640;
     for (let ix = 0; ix < w; ix++) {
-      const wx = -240 + (ix / (w - 1)) * 800;
+      const wx = -240 + (ix / (w - 1)) * 900;
       const th = getTerrainHeight(wx, wz, chaosUnlocked);
       const idx = iz * w + ix;
       heightArr[idx] = th;
@@ -313,7 +313,7 @@ export function createOceanShaderMaterial(chaosUnlocked: boolean): OceanShaderHa
       }
 
       void main() {
-        vec2 uv = clamp((vWorldPos.xz - vec2(-240.0, -230.0)) / vec2(800.0, 560.0), 0.002, 0.998);
+        vec2 uv = clamp((vWorldPos.xz - vec2(-240.0, -230.0)) / vec2(900.0, 640.0), 0.002, 0.998);
         vec4 bathy = texture2D(uDepthTex, uv);
         float shore = bathy.r;
         float depthHeight = bathy.g;
@@ -414,30 +414,30 @@ const PELAGOS_TERRITORY_NODES: Array<{ id: string; x: number; z: number; r: numb
 
 const TERRAVO_TERRITORY_NODES: Array<{ id: string; x: number; z: number; r: number }> = [
   { id: 'sandstone_crossing', x: 164, z: 114, r: 17 },
-  { id: 'terracotta_landing', x: 174, z: 166, r: 17 },
-  { id: 'canyon_ward', x: 176, z: 48, r: 21 },
-  { id: 'ironroot_bastion', x: 192, z: 84, r: 24 },
-  { id: 'outpost_gorgewatch', x: 212, z: 34, r: 18 },
-  { id: 'ochre_terrace', x: 204, z: 142, r: 18 },
-  { id: 'redrock_crossing', x: 288, z: 42, r: 19 },
-  { id: 'sun_pyramid', x: 250, z: 92, r: 28 },
-  { id: 'jade_fault_sanctum', x: 298, z: 162, r: 22 },
-  { id: 'obsidian_sunforge_core', x: 376, z: 58, r: 24 },
-  { id: 'outpost_slaghammer', x: 246, z: 26, r: 18 },
-  { id: 'mossforge_hollow', x: 268, z: 178, r: 19 },
-  { id: 'outpost_mudjaw', x: 306, z: 206, r: 19 },
-  { id: 'coppervein_hold', x: 324, z: 68, r: 18 },
-  { id: 'amber_quarry', x: 358, z: 92, r: 20 },
-  { id: 'granite_spire', x: 336, z: 172, r: 18 },
-  { id: 'cragspire_city', x: 328, z: 128, r: 24 },
-  { id: 'outpost_ironmaw', x: 402, z: 54, r: 20 },
-  { id: 'sunforge_citadel', x: 414, z: 108, r: 25 },
-  { id: 'basalt_reach', x: 416, z: 174, r: 20 },
-  { id: 'split_mesa_crag', x: 434, z: 62, r: 22 },
-  { id: 'terra_ii_2a', x: 154, z: 148, r: 16 },
-  { id: 'terra_ii_2b', x: 188, z: 196, r: 16 },
-  { id: 'terra_ii_7a', x: 274, z: 62, r: 16 },
-  { id: 'terra_ii_15a', x: 246, z: 164, r: 16 },
+  { id: 'terracotta_landing', x: 172, z: 178, r: 17 },
+  { id: 'canyon_ward', x: 178, z: 52, r: 21 },
+  { id: 'ironroot_bastion', x: 242, z: 232, r: 54 },
+  { id: 'outpost_gorgewatch', x: 216, z: 34, r: 18 },
+  { id: 'ochre_terrace', x: 208, z: 142, r: 18 },
+  { id: 'redrock_crossing', x: 308, z: 44, r: 19 },
+  { id: 'sun_pyramid', x: 286, z: 108, r: 28 },
+  { id: 'jade_fault_sanctum', x: 362, z: 194, r: 24 },
+  { id: 'obsidian_sunforge_core', x: 434, z: 48, r: 24 },
+  { id: 'outpost_slaghammer', x: 264, z: 24, r: 18 },
+  { id: 'mossforge_hollow', x: 344, z: 228, r: 19 },
+  { id: 'outpost_mudjaw', x: 386, z: 250, r: 19 },
+  { id: 'coppervein_hold', x: 384, z: 78, r: 18 },
+  { id: 'amber_quarry', x: 422, z: 100, r: 20 },
+  { id: 'granite_spire', x: 404, z: 174, r: 18 },
+  { id: 'cragspire_city', x: 404, z: 134, r: 24 },
+  { id: 'outpost_ironmaw', x: 466, z: 54, r: 20 },
+  { id: 'sunforge_citadel', x: 476, z: 118, r: 25 },
+  { id: 'basalt_reach', x: 468, z: 196, r: 20 },
+  { id: 'split_mesa_crag', x: 502, z: 74, r: 22 },
+  { id: 'terra_ii_2a', x: 152, z: 150, r: 16 },
+  { id: 'terra_ii_2b', x: 164, z: 216, r: 16 },
+  { id: 'terra_ii_7a', x: 310, z: 72, r: 16 },
+  { id: 'terra_ii_15a', x: 316, z: 192, r: 16 },
 ];
 
 export interface DynamicTerrainHandle {
@@ -459,14 +459,14 @@ export function buildContinuousTerrainMesh(
   reclaimedIds: string[],
   chaosUnlocked: boolean
 ): DynamicTerrainHandle {
-  const width = 800;
-  const depth = 560;
-  const segX = 320;
-  const segZ = 224;
+  const width = 900;
+  const depth = 640;
+  const segX = 360;
+  const segZ = 256;
 
   const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
-  geo.translate(160, 0, 50);
+  geo.translate(210, 0, 90);
 
   const pos = geo.attributes.position;
   const count = pos.count;
@@ -1244,9 +1244,9 @@ export function buildBiomeProps(chaosUnlocked: boolean): THREE.Group {
         z: s.position[1],
         r:
           s.id === 'ironroot_bastion'
-            ? 22
+            ? 55
             : s.tier === 'dungeon'
-            ? 20
+            ? 22
             : s.tier === 'lore'
             ? 14
             : s.tier === 'capital' || s.tier === 'city'
@@ -1261,14 +1261,14 @@ export function buildBiomeProps(chaosUnlocked: boolean): THREE.Group {
     { x: -2, z: -2, r: 11.5 },
     { x: -58, z: 4, r: 10.5 },
     { x: 52, z: 16, r: 9.2 },
-    // Reserved Terravora Dungeon 2 (Caldera) & Dungeon 3 (Sinkhole) basins stay completely uncluttered
-    { x: 360, z: 40, r: 22 },
-    { x: 368, z: 188, r: 22 },
+    // Reserved Terravora Dungeon 3 (Caldera) & Dungeon 2 (Sinkhole) basins stay completely uncluttered
+    { x: 434, z: 48, r: 22 },
+    { x: 362, z: 194, r: 22 },
   ];
 
-  for (let i = 0; i < 4000; i++) {
-    const rx = -165 + hash2D(i * 1.37, 4.1) * 615;
-    const rz = -95 + hash2D(9.2, i * 2.13) * 335;
+  for (let i = 0; i < 4600; i++) {
+    const rx = -165 + hash2D(i * 1.37, 4.1) * 705;
+    const rz = -95 + hash2D(9.2, i * 2.13) * 410;
     const h = getTerrainHeight(rx, rz, chaosUnlocked);
     if (h < 0.72 || h > 9.6) continue;
 

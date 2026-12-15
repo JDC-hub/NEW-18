@@ -176,13 +176,14 @@ export function buildEarthDistrict(
     occupiedBorders[s.id] = segs;
   };
 
-  // --- 1. Monumental Canyon Aqueduct Viaduct across Stonevein Gorge (south of Iron Bastion's Outer Wall) ---
+  // --- 1. Monumental Canyon Aqueduct Viaduct across Stonevein Gorge (framing the Great Sun-Stone Pyramid) ---
   const viaductPts = [
-    new THREE.Vector3(168 - cx, 0, 110 - cz),
+    new THREE.Vector3(170 - cx, 0, 112 - cz),
     new THREE.Vector3(212 - cx, 0, 106 - cz),
-    new THREE.Vector3(250 - cx, 0, 96 - cz),
-    new THREE.Vector3(294 - cx, 0, 88 - cz),
-    new THREE.Vector3(336 - cx, 0, 86 - cz),
+    new THREE.Vector3(242 - cx, 0, 112 - cz),
+    new THREE.Vector3(268 - cx, 0, 134 - cz),
+    new THREE.Vector3(316 - cx, 0, 128 - cz),
+    new THREE.Vector3(362 - cx, 0, 104 - cz),
   ];
   viaductPts.forEach((p, idx) => {
     const wy = getTerrainHeight(p.x + cx, p.z + cz, chaosUnlocked);
@@ -229,179 +230,265 @@ export function buildEarthDistrict(
     group.add(nodeGroup);
 
     if (s.tier === 'capital') {
-      // Iron Bastion: Monumental Ba Sing Se-style Concentric Walled Earth Kingdom Metropolis
+      // Iron Bastion (2.5x Colossal Ba Sing Se Metropolis with 3 Concentric Layers of Fortified Walls)
       const basePlinth = new THREE.Mesh(
-        new THREE.CylinderGeometry(19.6, 21.0, 1.1, 24),
+        new THREE.CylinderGeometry(49.5, 52.0, 1.5, 36),
         basaltMat
       );
-      basePlinth.position.y = 0.55;
+      basePlinth.position.y = 0.75;
       basePlinth.receiveShadow = true;
       nodeGroup.add(basePlinth);
 
-      // Colossal Great Outer Wall (16 massive angled bastions + battlements + 4 Grand Gatehouses)
-      const outerR = 18.6;
-      const outerSegs = 16;
+      // LAYER 1: Colossal Great Outer Wall (r = 46.5, 24 massive segments, 4 Grand Gatehouses & 12 Watchtowers)
+      const outerR = 46.5;
+      const outerSegs = 24;
       for (let w = 0; w < outerSegs; w++) {
         const ang = (w / outerSegs) * Math.PI * 2;
         const nextAng = ((w + 1) / outerSegs) * Math.PI * 2;
         const midAng = (ang + nextAng) * 0.5;
-        const segLen = 2 * outerR * Math.sin(Math.PI / outerSegs) + 0.55;
-        const isGate = w % 4 === 0;
+        const segLen = 2 * outerR * Math.sin(Math.PI / outerSegs) + 0.95;
+        const isGate = w % 6 === 0;
 
         if (isGate) {
-          // Monumental Great Gatehouse spanning the wall segment
           const gateGroup = new THREE.Group();
-          gateGroup.position.set(Math.cos(midAng) * outerR, 1.1, Math.sin(midAng) * outerR);
+          gateGroup.position.set(Math.cos(midAng) * outerR, 1.5, Math.sin(midAng) * outerR);
           gateGroup.rotation.y = -midAng + Math.PI / 2;
-          const leftPylon = new THREE.Mesh(new THREE.BoxGeometry(2.1, 5.4, 2.7), basaltMat);
-          leftPylon.position.set(-2.1, 2.7, 0);
+          const leftPylon = new THREE.Mesh(new THREE.BoxGeometry(3.4, 8.8, 4.4), basaltMat);
+          leftPylon.position.set(-3.4, 4.4, 0);
           leftPylon.castShadow = true;
-          const rightPylon = new THREE.Mesh(new THREE.BoxGeometry(2.1, 5.4, 2.7), basaltMat);
-          rightPylon.position.set(2.1, 2.7, 0);
+          const rightPylon = new THREE.Mesh(new THREE.BoxGeometry(3.4, 8.8, 4.4), basaltMat);
+          rightPylon.position.set(3.4, 4.4, 0);
           rightPylon.castShadow = true;
-          const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.85, 2.8), sandstoneMat);
-          lintel.position.set(0, 4.9, 0);
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.8, 3.0, 4.6), sandstoneMat);
+          lintel.position.set(0, 7.9, 0);
           lintel.castShadow = true;
-          const gateRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.9, 4), jadeMat);
-          gateRoof.position.set(0, 6.7, 0);
+          const gateRoof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 3.2, 4), jadeMat);
+          gateRoof.position.set(0, 10.9, 0);
           gateRoof.rotation.y = Math.PI / 4;
-          const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), amberGlowMat);
-          crest.position.set(0, 5.0, 1.5);
+          const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), amberGlowMat);
+          crest.position.set(0, 8.0, 2.55);
           gateGroup.add(leftPylon, rightPylon, lintel, gateRoof, crest);
           nodeGroup.add(gateGroup);
         } else {
           const wallSeg = new THREE.Mesh(
-            new THREE.BoxGeometry(segLen, 4.3, 2.15),
+            new THREE.BoxGeometry(segLen, 7.2, 3.5),
             w % 2 === 0 ? sandstoneMat : ochreWallMat
           );
-          wallSeg.position.set(Math.cos(midAng) * outerR, 3.25, Math.sin(midAng) * outerR);
+          wallSeg.position.set(Math.cos(midAng) * outerR, 5.1, Math.sin(midAng) * outerR);
           wallSeg.rotation.y = -midAng + Math.PI / 2;
           wallSeg.castShadow = true;
           wallSeg.receiveShadow = true;
           const parapet = new THREE.Mesh(
-            new THREE.BoxGeometry(segLen + 0.15, 0.5, 2.45),
+            new THREE.BoxGeometry(segLen + 0.25, 0.85, 4.0),
             basaltMat
           );
-          parapet.position.set(Math.cos(midAng) * outerR, 5.55, Math.sin(midAng) * outerR);
+          parapet.position.set(Math.cos(midAng) * outerR, 8.95, Math.sin(midAng) * outerR);
           parapet.rotation.y = -midAng + Math.PI / 2;
           nodeGroup.add(wallSeg, parapet);
         }
 
-        // Heavy trapezoidal wall watchtower at each vertex
         if (w % 2 === 0) {
-          const wt = new THREE.Mesh(new THREE.BoxGeometry(2.3, 6.1, 2.3), basaltMat);
-          wt.position.set(Math.cos(ang) * outerR, 4.0, Math.sin(ang) * outerR);
+          const wt = new THREE.Mesh(new THREE.BoxGeometry(3.8, 9.8, 3.8), basaltMat);
+          wt.position.set(Math.cos(ang) * outerR, 6.2, Math.sin(ang) * outerR);
           wt.rotation.y = -ang;
           wt.castShadow = true;
-          const wtCap = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.35, 4), jadeMat);
-          wtCap.position.set(Math.cos(ang) * outerR, 7.65, Math.sin(ang) * outerR);
+          const wtCap = new THREE.Mesh(new THREE.ConeGeometry(2.9, 2.2, 4), jadeMat);
+          wtCap.position.set(Math.cos(ang) * outerR, 12.1, Math.sin(ang) * outerR);
           wtCap.rotation.y = -ang + Math.PI / 4;
           nodeGroup.add(wt, wtCap);
         }
       }
 
-      // Outer Agrarian Ring (emerald terraced fields & outer ring villas)
+      // Agrarian Outer Ring (emerald terraced fields & outer ring villas between Outer Wall & Middle Wall)
       const agrarianRing = new THREE.Mesh(
-        new THREE.RingGeometry(12.8, 17.3, 24),
+        new THREE.RingGeometry(32.0, 44.2, 36),
         jadeMat
       );
       agrarianRing.rotation.x = -Math.PI / 2;
-      agrarianRing.position.y = 1.15;
+      agrarianRing.position.y = 1.56;
       agrarianRing.receiveShadow = true;
       nodeGroup.add(agrarianRing);
 
-      for (let f = 0; f < 10; f++) {
-        const fa = (f / 10) * Math.PI * 2 + 0.2;
-        const fr = 15.0 + (f % 2) * 0.9;
-        const villa = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.45, 1.6), ochreWallMat);
-        villa.position.set(Math.cos(fa) * fr, 1.85, Math.sin(fa) * fr);
+      for (let f = 0; f < 14; f++) {
+        const fa = (f / 14) * Math.PI * 2 + 0.18;
+        const fr = 37.8 + (f % 2) * 2.2;
+        const villa = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.3, 2.6), ochreWallMat);
+        villa.position.set(Math.cos(fa) * fr, 2.7, Math.sin(fa) * fr);
         villa.rotation.y = -fa;
         villa.castShadow = true;
-        const vRoof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.85, 4), bronzeMat);
-        vRoof.position.set(Math.cos(fa) * fr, 2.95, Math.sin(fa) * fr);
+        const vRoof = new THREE.Mesh(new THREE.ConeGeometry(2.25, 1.35, 4), bronzeMat);
+        vRoof.position.set(Math.cos(fa) * fr, 4.5, Math.sin(fa) * fr);
         vRoof.rotation.y = -fa + Math.PI / 4;
         nodeGroup.add(villa, vRoof);
       }
 
-      // Middle Wall (separating Agrarian Ring from Artisan & Upper Rings)
-      const midR = 12.1;
-      const midSegs = 12;
+      // LAYER 2: Great Middle Wall (r = 30.8, 18 segments, 4 Middle Gatehouses & 6 Guard Bastions)
+      const midR = 30.8;
+      const midSegs = 18;
       for (let m = 0; m < midSegs; m++) {
         const ang = (m / midSegs) * Math.PI * 2;
         const nextAng = ((m + 1) / midSegs) * Math.PI * 2;
         const midAng = (ang + nextAng) * 0.5;
-        const segLen = 2 * midR * Math.sin(Math.PI / midSegs) + 0.35;
-        const mWall = new THREE.Mesh(
-          new THREE.BoxGeometry(segLen, 3.2, 1.45),
-          m % 3 === 0 ? basaltMat : sandstoneMat
-        );
-        mWall.position.set(Math.cos(midAng) * midR, 2.75, Math.sin(midAng) * midR);
-        mWall.rotation.y = -midAng + Math.PI / 2;
-        mWall.castShadow = true;
-        nodeGroup.add(mWall);
+        const segLen = 2 * midR * Math.sin(Math.PI / midSegs) + 0.7;
+        const isMidGate = m === 0 || m === 4 || m === 9 || m === 13;
+
+        if (isMidGate) {
+          const mGate = new THREE.Group();
+          mGate.position.set(Math.cos(midAng) * midR, 1.5, Math.sin(midAng) * midR);
+          mGate.rotation.y = -midAng + Math.PI / 2;
+          const mPylL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 6.8, 3.2), basaltMat);
+          mPylL.position.set(-2.3, 3.4, 0);
+          const mPylR = new THREE.Mesh(new THREE.BoxGeometry(2.4, 6.8, 3.2), basaltMat);
+          mPylR.position.set(2.3, 3.4, 0);
+          const mLintel = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.2, 3.4), sandstoneMat);
+          mLintel.position.set(0, 6.2, 0);
+          const mRoof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2.3, 4), jadeMat);
+          mRoof.position.set(0, 8.3, 0);
+          mRoof.rotation.y = Math.PI / 4;
+          mGate.add(mPylL, mPylR, mLintel, mRoof);
+          nodeGroup.add(mGate);
+        } else {
+          const mWall = new THREE.Mesh(
+            new THREE.BoxGeometry(segLen, 5.6, 2.6),
+            m % 2 === 0 ? sandstoneMat : ochreWallMat
+          );
+          mWall.position.set(Math.cos(midAng) * midR, 4.3, Math.sin(midAng) * midR);
+          mWall.rotation.y = -midAng + Math.PI / 2;
+          mWall.castShadow = true;
+          const mPara = new THREE.Mesh(
+            new THREE.BoxGeometry(segLen + 0.2, 0.7, 2.95),
+            basaltMat
+          );
+          mPara.position.set(Math.cos(midAng) * midR, 7.35, Math.sin(midAng) * midR);
+          mPara.rotation.y = -midAng + Math.PI / 2;
+          nodeGroup.add(mWall, mPara);
+        }
+
+        if (m % 3 === 0) {
+          const mt = new THREE.Mesh(new THREE.BoxGeometry(2.9, 7.8, 2.9), basaltMat);
+          mt.position.set(Math.cos(ang) * midR, 5.3, Math.sin(ang) * midR);
+          mt.rotation.y = -ang;
+          mt.castShadow = true;
+          const mtCap = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.7, 4), bronzeMat);
+          mtCap.position.set(Math.cos(ang) * midR, 9.95, Math.sin(ang) * midR);
+          mtCap.rotation.y = -ang + Math.PI / 4;
+          nodeGroup.add(mt, mtCap);
+        }
       }
 
-      // Artisan & Upper Courtyard Ring buildings
-      for (let a = 0; a < 8; a++) {
-        const aa = (a / 8) * Math.PI * 2 + 0.35;
-        const ar = 9.2;
-        const hall = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.3, 1.7), sandstoneMat);
-        hall.position.set(Math.cos(aa) * ar, 2.35, Math.sin(aa) * ar);
+      // Artisan & Upper Courtyard Ring Plaza + Guild Halls (between Middle Wall & Inner Citadel Wall)
+      const artisanPlaza = new THREE.Mesh(
+        new THREE.RingGeometry(19.0, 29.5, 32),
+        sandstoneMat
+      );
+      artisanPlaza.rotation.x = -Math.PI / 2;
+      artisanPlaza.position.y = 1.62;
+      artisanPlaza.receiveShadow = true;
+      nodeGroup.add(artisanPlaza);
+
+      for (let a = 0; a < 12; a++) {
+        const aa = (a / 12) * Math.PI * 2 + 0.26;
+        const ar = 24.4;
+        const hall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.4, 2.7), sandstoneMat);
+        hall.position.set(Math.cos(aa) * ar, 3.3, Math.sin(aa) * ar);
         hall.rotation.y = -aa;
         hall.castShadow = true;
-        const hRoof = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.0, 4), jadeMat);
-        hRoof.position.set(Math.cos(aa) * ar, 3.95, Math.sin(aa) * ar);
+        const hRoof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.5, 4), jadeMat);
+        hRoof.position.set(Math.cos(aa) * ar, 5.7, Math.sin(aa) * ar);
         hRoof.rotation.y = -aa + Math.PI / 4;
         nodeGroup.add(hall, hRoof);
       }
 
-      // Inner Citadel Wall & Stepped Royal Earth Palace
+      // LAYER 3: Inner Citadel Wall (r = 18.2, 12 royal basalt walls, 4 Palace Gates & 4 Spire Bastions)
+      const innerR = 18.2;
+      const innerSegs = 12;
+      for (let n = 0; n < innerSegs; n++) {
+        const ang = (n / innerSegs) * Math.PI * 2;
+        const nextAng = ((n + 1) / innerSegs) * Math.PI * 2;
+        const midAng = (ang + nextAng) * 0.5;
+        const segLen = 2 * innerR * Math.sin(Math.PI / innerSegs) + 0.5;
+        const isRoyalGate = n % 3 === 0;
+
+        if (isRoyalGate) {
+          const rGate = new THREE.Group();
+          rGate.position.set(Math.cos(midAng) * innerR, 1.5, Math.sin(midAng) * innerR);
+          rGate.rotation.y = -midAng + Math.PI / 2;
+          const rL = new THREE.Mesh(new THREE.BoxGeometry(1.9, 6.2, 2.5), basaltMat);
+          rL.position.set(-1.9, 3.1, 0);
+          const rR = new THREE.Mesh(new THREE.BoxGeometry(1.9, 6.2, 2.5), basaltMat);
+          rR.position.set(1.9, 3.1, 0);
+          const rTop = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.0, 2.8), bronzeMat);
+          rTop.position.set(0, 5.7, 0);
+          const rRoof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.1, 4), jadeMat);
+          rRoof.position.set(0, 7.6, 0);
+          rRoof.rotation.y = Math.PI / 4;
+          rGate.add(rL, rR, rTop, rRoof);
+          nodeGroup.add(rGate);
+        } else {
+          const iWall = new THREE.Mesh(
+            new THREE.BoxGeometry(segLen, 5.1, 2.1),
+            basaltMat
+          );
+          iWall.position.set(Math.cos(midAng) * innerR, 4.05, Math.sin(midAng) * innerR);
+          iWall.rotation.y = -midAng + Math.PI / 2;
+          iWall.castShadow = true;
+          const iTrim = new THREE.Mesh(
+            new THREE.BoxGeometry(segLen + 0.18, 0.55, 2.4),
+            bronzeMat
+          );
+          iTrim.position.set(Math.cos(midAng) * innerR, 6.8, Math.sin(midAng) * innerR);
+          iTrim.rotation.y = -midAng + Math.PI / 2;
+          nodeGroup.add(iWall, iTrim);
+        }
+      }
+
+      // Stepped Royal Earth Palace inside the 3rd Inner Citadel Wall
       for (let tierIdx = 0; tierIdx < 3; tierIdx++) {
-        const w = 10.6 - tierIdx * 2.4;
-        const h = 2.05;
+        const w = 17.5 - tierIdx * 3.8;
+        const h = 3.4;
         const step = new THREE.Mesh(
-          new THREE.CylinderGeometry(w * 0.66, w * 0.76, h, 8),
+          new THREE.CylinderGeometry(w * 0.68, w * 0.78, h, 8),
           tierIdx === 0 ? basaltMat : tierIdx === 1 ? ochreWallMat : sandstoneMat
         );
-        step.position.y = 1.1 + h * 0.5 + tierIdx * 1.9;
+        step.position.y = 1.6 + h * 0.5 + tierIdx * 3.2;
         step.castShadow = true;
         step.receiveShadow = true;
         nodeGroup.add(step);
       }
-      const palaceRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.8, 8), jadeMat);
-      palaceRoof.position.y = 8.15;
+      const palaceRoof = new THREE.Mesh(new THREE.ConeGeometry(8.2, 5.2, 8), jadeMat);
+      palaceRoof.position.y = 13.8;
       palaceRoof.castShadow = true;
       const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(2.1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.SphereGeometry(4.1, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
         bronzeMat
       );
-      dome.position.y = 8.95;
+      dome.position.y = 15.2;
       dome.castShadow = true;
       nodeGroup.add(palaceRoof, dome);
 
-      const coreCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), amberGlowMat);
-      coreCrystal.position.y = 12.2;
+      const coreCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(2.1, 0), amberGlowMat);
+      coreCrystal.position.y = 22.4;
       nodeGroup.add(coreCrystal);
       floatingParts.push(coreCrystal);
 
-      const astrolabeRing = new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.2, 6, 28), bronzeMat);
-      astrolabeRing.position.y = 11.2;
+      const astrolabeRing = new THREE.Mesh(new THREE.TorusGeometry(8.8, 0.38, 8, 32), bronzeMat);
+      astrolabeRing.position.y = 20.6;
       astrolabeRing.rotation.x = Math.PI / 3;
       nodeGroup.add(astrolabeRing);
       rotatingParts.push({ obj: astrolabeRing, speed: 0.65 });
 
       for (let c = 0; c < 4; c++) {
         const a = (c / 4) * Math.PI * 2 + Math.PI / 4;
-        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 7.2, 6), sandstoneMat);
-        tower.position.set(Math.cos(a) * 6.8, 4.4, Math.sin(a) * 6.8);
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 12.2, 6), sandstoneMat);
+        tower.position.set(Math.cos(a) * 14.2, 7.6, Math.sin(a) * 14.2);
         tower.castShadow = true;
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.6, 6), jadeMat);
-        cap.position.set(Math.cos(a) * 6.8, 8.7, Math.sin(a) * 6.8);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(1.95, 2.8, 6), jadeMat);
+        cap.position.set(Math.cos(a) * 14.2, 15.0, Math.sin(a) * 14.2);
         nodeGroup.add(tower, cap);
       }
 
-      addProxy(s, 19.8, 16);
-      addOccupiedBorder(s, 20.8);
+      addProxy(s, 49.0, 25);
+      addOccupiedBorder(s, 51.2);
     } else if (s.tier === 'city') {
       // Stepped Mesas, Guard Walls, Guild Halls & Quarry Cranes
       const plinth = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.2, 1.4, 8), basaltMat);
@@ -874,16 +961,18 @@ export function buildEarthDistrict(
 
   // --- 3. Sculpted Hexagonal Basalt Pillar Clusters & Canyon Mesas around Terravora ---
   const pillarGeo = new THREE.CylinderGeometry(0.95, 1.15, 1.0, 6);
-  for (let i = 0; i < 82; i++) {
-    const px = 158 + hash2D(i * 1.9, 17.3) * 282;
-    const pz = 10 + hash2D(31.7, i * 2.3) * 222;
+  for (let i = 0; i < 105; i++) {
+    const px = 158 + hash2D(i * 1.9, 17.3) * 360;
+    const pz = 10 + hash2D(31.7, i * 2.3) * 282;
     const ph = getTerrainHeight(px, pz, chaosUnlocked);
     if (ph < 1.1) continue;
     const nearReservedBasin =
-      Math.hypot(px - 360, pz - 40) < 20 || Math.hypot(px - 368, pz - 188) < 20;
+      Math.hypot(px - 434, pz - 48) < 24 || Math.hypot(px - 362, pz - 194) < 23;
     if (nearReservedBasin) continue;
     const nearSite = def.settlements?.some(
-      (s) => Math.hypot(px - s.position[0], pz - s.position[1]) < (s.tier === 'dungeon' ? 24 : 13)
+      (s) =>
+        Math.hypot(px - s.position[0], pz - s.position[1]) <
+        (s.id === 'ironroot_bastion' ? 56 : s.tier === 'dungeon' ? 24 : 13)
     );
     if (nearSite) continue;
     const scaleH = 1.6 + hash2D(i, 91) * 3.4;

@@ -89,39 +89,42 @@ const LAND_LOBES: LandLobe[] = [
 
 /**
  * Continent 2: Terravora (Earth — Canyon & Monolith Dominion)
- * Placed SE of Pelagos across the Amberfin Strait (~2.2x Pelagos footprint, X: 155..440, Z: 0..235).
+ * Expanded SE of Pelagos across the Amberfin Strait (X: 150..525, Z: 0..298)
+ * with a sweeping Southern Imperial Basin for the 2.5x triple-walled Iron Bastion.
  */
 const EARTH_LOBES: LandLobe[] = [
   // Western Strait Gatehouse & Ferry Peninsula (Canyon Ward & Sandstone Crossing)
   { x: 184, z: 74, rx: 40, rz: 48, rot: 0.22, height: 3.8 },
-  { x: 188, z: 24, rx: 30, rz: 26, rot: -0.3, height: 3.6 },
-  // Central-West Ochre Terrace & Obsidian Roots Highlands
-  { x: 218, z: 152, rx: 50, rz: 56, rot: -0.18, height: 4.4 },
-  // Heart of Terravora: Great Sun-Stone Pyramid Plateau
-  { x: 250, z: 92, rx: 64, rz: 54, rot: 0.12, height: 5.5 },
+  { x: 186, z: 24, rx: 32, rz: 26, rot: -0.3, height: 3.6 },
+  // Southwestern Clay Shelf & Ochre Terrace
+  { x: 186, z: 162, rx: 46, rz: 56, rot: -0.16, height: 4.1 },
+  // Colossal Southern Imperial Basin (2.5x Iron Bastion at [242, 232] + Obsidian Roots [316, 268])
+  { x: 256, z: 232, rx: 86, rz: 66, rot: 0.08, height: 4.4 },
+  // Heart of Terravora: Great Sun-Stone Pyramid Plateau [286, 108]
+  { x: 282, z: 108, rx: 72, rz: 58, rot: 0.1, height: 5.5 },
   // Northern Canyon Rim & Slaghammer / Redrock Crossing
-  { x: 266, z: 32, rx: 54, rz: 34, rot: -0.15, height: 5.1 },
-  // Reserved NE Caldera Shelf (Dungeon 2: [360, 40])
-  { x: 364, z: 42, rx: 58, rz: 42, rot: 0.2, height: 5.8 },
-  // Southern Jade Basin, The Deep Mines & Mossforge / Mudjaw Mesas
-  { x: 292, z: 184, rx: 64, rz: 52, rot: 0.1, height: 4.9 },
-  // Eastern Quarry Plateaus & Cragspire Metropolis
-  { x: 346, z: 124, rx: 64, rz: 56, rot: -0.2, height: 6.2 },
-  // Far-East Sunforge Citadel & Quarry Cliffs (out to X: 440)
-  { x: 416, z: 102, rx: 52, rz: 50, rot: 0.24, height: 5.6 },
-  // Split Mesa Crag Finale Peak [434, 62]
-  { x: 432, z: 62, rx: 24, rz: 22, rot: -0.2, height: 6.4 },
-  // Southeastern Basalt Sea-Stack & Reserved SE Sinkhole (Dungeon 3: [368, 188], Z up to 235)
-  { x: 394, z: 188, rx: 56, rz: 50, rot: -0.24, height: 5.0 },
+  { x: 282, z: 32, rx: 62, rz: 36, rot: -0.14, height: 5.1 },
+  // Reserved NE Caldera Shelf (Dungeon 3: [434, 48])
+  { x: 432, z: 50, rx: 64, rz: 46, rot: 0.18, height: 5.8 },
+  // Southern Jade Basin, The Deep Mines, Jade Fault Sanctum & Mudjaw Mesas
+  { x: 356, z: 210, rx: 74, rz: 62, rot: 0.12, height: 4.9 },
+  // Eastern Quarry Plateaus & Cragspire Metropolis [404, 134]
+  { x: 404, z: 132, rx: 72, rz: 60, rot: -0.18, height: 6.1 },
+  // Far-East Sunforge Citadel & Quarry Cliffs (out to X: 525)
+  { x: 478, z: 118, rx: 56, rz: 56, rot: 0.2, height: 5.6 },
+  // Split Mesa Crag Finale Peak [502, 74]
+  { x: 500, z: 74, rx: 30, rz: 26, rot: -0.2, height: 6.4 },
+  // Southeastern Basalt Sea-Stack & Coastal Shelves (X up to 510, Z up to 240)
+  { x: 466, z: 196, rx: 52, rz: 48, rot: -0.24, height: 5.0 },
 ];
 
 const STONEVEIN_GORGE_SPINE: Array<[number, number, number]> = [
   [158, 108, 6.2],
-  [196, 98, 5.4],
-  [234, 92, 5.8],
-  [276, 86, 5.2],
-  [318, 84, 4.6],
-  [368, 92, 4.0],
+  [200, 106, 5.4],
+  [238, 106, 5.6],
+  [264, 134, 5.0],
+  [314, 130, 4.6],
+  [364, 106, 4.2],
 ];
 
 function smoothEllipticalLobe(wx: number, wz: number, lobe: LandLobe): number {
@@ -287,7 +290,7 @@ export function getTerrainHeight(x: number, z: number, _chaosUnlocked = false): 
 
   // --- Earth Dominion (Terravora) Canyon, Gorge, Pyramid & Dungeon Reserves (x >= 134) ---
   if (isEarthRegion) {
-    if (x > 148 && x < 388 && z > 60 && z < 130) {
+    if (x > 148 && x < 395 && z > 88 && z < 152) {
       const gorge = distanceToSpine(x, z, STONEVEIN_GORGE_SPINE);
       if (gorge.dist < gorge.halfWidth) {
         const cut = 1 - gorge.dist / gorge.halfWidth;
@@ -296,57 +299,61 @@ export function getTerrainHeight(x: number, z: number, _chaosUnlocked = false): 
       }
     }
 
-    // Reserved Basin 1: Northeast Caldera Basin (Dungeon 2 at [360, 40]) — left uncluttered
-    const dDun2 = Math.hypot(x - 360, z - 40);
-    if (dDun2 < 22.0) {
-      if (dDun2 < 11.5) {
-        const bowl = 1 - dDun2 / 11.5;
-        h = THREE.MathUtils.lerp(h, 2.1, Math.min(1, bowl * 1.15));
+    // Dungeon 3 Basin: Obsidian Sunforge Core at [434, 48]
+    const dDun3 = Math.hypot(x - 434, z - 48);
+    if (dDun3 < 24.0) {
+      if (dDun3 < 13.5) {
+        const bowl = 1 - dDun3 / 13.5;
+        h = THREE.MathUtils.lerp(h, 2.2, Math.min(1, bowl * 1.15));
       } else {
-        const rim = Math.sin(((dDun2 - 11.5) / 10.5) * Math.PI);
+        const rim = Math.sin(((dDun3 - 13.5) / 10.5) * Math.PI);
         h += rim * 4.2;
       }
     }
 
-    // Reserved Basin 2: Deep Southeast Sinkhole (Dungeon 3 at [368, 188]) — left uncluttered
-    const dDun3 = Math.hypot(x - 368, z - 188);
-    if (dDun3 < 22.0) {
-      if (dDun3 < 11.5) {
-        const bowl = 1 - dDun3 / 11.5;
-        h = THREE.MathUtils.lerp(h, 1.85, Math.min(1, bowl * 1.15));
+    // Dungeon 2 Basin: Jade Fault Sanctum at [362, 194]
+    const dDun2 = Math.hypot(x - 362, z - 194);
+    if (dDun2 < 23.0) {
+      if (dDun2 < 12.5) {
+        const bowl = 1 - dDun2 / 12.5;
+        h = THREE.MathUtils.lerp(h, 1.95, Math.min(1, bowl * 1.15));
       } else {
-        const rim = Math.sin(((dDun3 - 11.5) / 10.5) * Math.PI);
+        const rim = Math.sin(((dDun2 - 12.5) / 10.5) * Math.PI);
         h += rim * 3.9;
       }
     }
 
     // Sculpt smooth bedrock terraces under Terravora landmarks
-    h = flattenTerrace(h, x, z, 250, 92, 18.0, 4.45, 0.96); // Central Great Sun-Stone Pyramid (Dungeon 1)
-    h = flattenTerrace(h, x, z, 192, 84, 21.5, 3.9, 0.96); // Iron Bastion (Ba Sing Se-style Walled Capital)
-    h = flattenTerrace(h, x, z, 286, 138, 11.5, 4.5, 0.93); // The Deep Mines (Sub-100 Tower)
-    h = flattenTerrace(h, x, z, 176, 48, 9.5, 3.2, 0.92); // Canyon Ward
-    h = flattenTerrace(h, x, z, 328, 128, 10.5, 5.1, 0.92); // Cragspire City
-    h = flattenTerrace(h, x, z, 414, 108, 10.5, 4.9, 0.92); // Sunforge Citadel
-    h = flattenTerrace(h, x, z, 218, 186, 9.2, 3.4, 0.9); // Obsidian Roots Temple
-    h = flattenTerrace(h, x, z, 164, 114, 6.2, 1.85, 0.9); // Sandstone Crossing
-    h = flattenTerrace(h, x, z, 204, 142, 6.4, 3.35, 0.9); // Ochre Terrace
-    h = flattenTerrace(h, x, z, 288, 42, 6.4, 4.15, 0.9); // Redrock Crossing
-    h = flattenTerrace(h, x, z, 268, 178, 6.5, 3.65, 0.9); // Mossforge Hollow
-    h = flattenTerrace(h, x, z, 358, 92, 6.8, 4.45, 0.9); // Amber Quarry
-    h = flattenTerrace(h, x, z, 416, 174, 6.6, 3.1, 0.9); // Basalt Reach
-    h = flattenTerrace(h, x, z, 246, 26, 6.8, 4.15, 0.92); // Slaghammer Watch
-    h = flattenTerrace(h, x, z, 306, 206, 6.8, 3.85, 0.92); // Mudjaw Redoubt
-    h = flattenTerrace(h, x, z, 402, 54, 6.8, 4.35, 0.92); // Ironmaw Bastion
-    h = flattenTerrace(h, x, z, 178, 16, 5.6, 2.9, 0.9); // Strait Monolith Shrine
-    h = flattenTerrace(h, x, z, 298, 86, 5.6, 4.2, 0.9); // Pyramid Sun Obelisk
-    h = flattenTerrace(h, x, z, 422, 140, 5.8, 4.1, 0.9); // Jade Plateau Shrine
-    h = flattenTerrace(h, x, z, 224, 96, 5.0, 3.1, 0.88); // Stonevein Lift-Bridge
-    h = flattenTerrace(h, x, z, 382, 112, 5.2, 4.4, 0.88); // Sunforge Relic Altar
+    h = flattenTerrace(h, x, z, 286, 108, 21.0, 4.45, 0.96); // Central Great Sun-Stone Pyramid (Dungeon 1)
+    h = flattenTerrace(h, x, z, 242, 232, 54.0, 4.1, 0.98); // Iron Bastion (2.5x Triple-Walled Capital)
+    h = flattenTerrace(h, x, z, 336, 146, 12.0, 4.5, 0.93); // The Deep Mines (Sub-100 Tower)
+    h = flattenTerrace(h, x, z, 178, 52, 10.5, 3.2, 0.92); // Canyon Ward
+    h = flattenTerrace(h, x, z, 404, 134, 11.5, 5.1, 0.92); // Cragspire City
+    h = flattenTerrace(h, x, z, 476, 118, 11.5, 4.9, 0.92); // Sunforge Citadel
+    h = flattenTerrace(h, x, z, 316, 268, 9.6, 3.4, 0.9); // Obsidian Roots Temple
+    h = flattenTerrace(h, x, z, 164, 114, 6.5, 1.95, 0.9); // Sandstone Crossing
+    h = flattenTerrace(h, x, z, 208, 142, 6.8, 3.4, 0.9); // Ochre Terrace
+    h = flattenTerrace(h, x, z, 308, 44, 6.8, 4.15, 0.9); // Redrock Crossing
+    h = flattenTerrace(h, x, z, 344, 228, 7.0, 3.65, 0.9); // Mossforge Hollow
+    h = flattenTerrace(h, x, z, 422, 100, 7.0, 4.5, 0.9); // Amber Quarry
+    h = flattenTerrace(h, x, z, 468, 196, 7.0, 3.1, 0.9); // Basalt Reach
+    h = flattenTerrace(h, x, z, 264, 24, 7.0, 4.15, 0.92); // Slaghammer Watch
+    h = flattenTerrace(h, x, z, 386, 250, 7.0, 3.85, 0.92); // Mudjaw Redoubt
+    h = flattenTerrace(h, x, z, 466, 54, 7.2, 4.35, 0.92); // Ironmaw Bastion
+    h = flattenTerrace(h, x, z, 178, 16, 5.8, 2.9, 0.9); // Strait Monolith Shrine
+    h = flattenTerrace(h, x, z, 344, 96, 5.8, 4.2, 0.9); // Pyramid Sun Obelisk
+    h = flattenTerrace(h, x, z, 478, 156, 6.0, 4.1, 0.9); // Jade Plateau Shrine
+    h = flattenTerrace(h, x, z, 238, 104, 5.4, 3.1, 0.88); // Stonevein Lift-Bridge
+    h = flattenTerrace(h, x, z, 444, 114, 5.6, 4.4, 0.88); // Sunforge Relic Altar
+    h = flattenTerrace(h, x, z, 384, 78, 6.8, 4.35, 0.9); // Coppervein Hold
+    h = flattenTerrace(h, x, z, 404, 174, 6.8, 4.25, 0.9); // Granite Spire
+    h = flattenTerrace(h, x, z, 502, 74, 10.5, 5.2, 0.92); // Split Mesa Crag
 
-    h = flattenTerrace(h, x, z, 154, 148, 5.8, 2.35, 0.9); // Red-Clay Drift (II-2A Optional)
-    h = flattenTerrace(h, x, z, 188, 196, 5.8, 2.75, 0.9); // Siltstone Ravine (II-2B Optional)
-    h = flattenTerrace(h, x, z, 274, 62, 5.8, 4.1, 0.9); // Sunstone Ridge Pass (II-7A Optional)
-    h = flattenTerrace(h, x, z, 246, 164, 5.8, 3.6, 0.9); // Jade Basin Watch (II-15A Optional)
+    h = flattenTerrace(h, x, z, 152, 150, 5.8, 2.35, 0.9); // Red-Clay Drift (II-2A Optional)
+    h = flattenTerrace(h, x, z, 172, 178, 6.4, 2.65, 0.9); // Terracotta Landing
+    h = flattenTerrace(h, x, z, 164, 216, 5.8, 2.75, 0.9); // Siltstone Ravine (II-2B Optional)
+    h = flattenTerrace(h, x, z, 310, 72, 6.0, 4.1, 0.9); // Sunstone Ridge Pass (II-7A Optional)
+    h = flattenTerrace(h, x, z, 316, 192, 6.0, 3.7, 0.9); // Jade Basin Watch (II-15A Optional)
 
     return h;
   }

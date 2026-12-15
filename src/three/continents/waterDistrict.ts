@@ -1140,10 +1140,14 @@ export function buildWaterDistrict(
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float cRipple1 = sin(vCanalWorldPos.x * 2.4 + vCanalWorldPos.z * 1.9 - uCanalTime * 2.6);
-        float cRipple2 = cos(vCanalWorldPos.x * 3.1 - vCanalWorldPos.z * 2.3 + uCanalTime * 2.1);
-        float cFoam = smoothstep(0.55, 0.98, (cRipple1 + cRipple2) * 0.5);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.88, 0.98), cFoam * 0.55);`
+        // Organic non-grid flowing water bands & gentle shoreline shimmer (prevents polka-dot wave peaks)
+        float warp = sin(vCanalWorldPos.x * 0.42 - vCanalWorldPos.z * 0.36 + uCanalTime * 0.75) * 1.4;
+        float band1 = sin(vCanalWorldPos.x * 1.15 + vCanalWorldPos.z * 0.65 + warp - uCanalTime * 1.35);
+        float band2 = sin(vCanalWorldPos.z * 1.45 - vCanalWorldPos.x * 0.48 - warp * 0.7 + uCanalTime * 1.05);
+        float flow = band1 * 0.62 + band2 * 0.38;
+        float sheen = smoothstep(0.32, 0.92, flow) * 0.24;
+        float crest = smoothstep(0.84, 0.99, abs(band1)) * 0.14;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.38, 0.85, 0.96), sheen + crest);`
       );
   };
   const frostGlowMat = new THREE.MeshStandardMaterial({

@@ -760,6 +760,21 @@ export const LEGENDARY_PLUS_RARITIES: Rarity[] = [
   'unknown',
 ];
 
+export const MYTHIC_PLUS_RARITIES: Rarity[] = [
+  'mythic',
+  'ancient',
+  'divine',
+  'unknown',
+];
+
+export const SUBSTAT_CAPS = {
+  critRate: 75,
+  defPen: 55,
+  dmgRed: 30,
+  lifesteal: 18,
+  statusResist: 60,
+} as const;
+
 export const RARITY_CONFIG: Record<
   Rarity,
   {
@@ -6416,44 +6431,221 @@ export const GEAR_CATALOG: GearCatalogEntry[] = [
   },
 ];
 
-const SUBSTAT_POOL: { id: GearSubstatId; label: string; min: number; max: number }[] = [
-  { id: 'critRate', label: 'Crit Rate', min: 3, max: 6 },
+export interface SubstatPoolDef {
+  id: GearSubstatId;
+  label: string;
+  min: number;
+  max: number;
+  mythicPlusOnly?: boolean;
+  cap?: number;
+}
+
+export const SUBSTAT_POOL: SubstatPoolDef[] = [
+  { id: 'critRate', label: 'Crit Rate', min: 3, max: 6, cap: SUBSTAT_CAPS.critRate },
   { id: 'critDmg', label: 'Crit DMG', min: 8, max: 18 },
   { id: 'lightGain', label: 'Light Gain', min: 6, max: 14 },
+  { id: 'atkPct', label: 'ATK %', min: 4, max: 9, mythicPlusOnly: true },
+  { id: 'hpPct', label: 'HP %', min: 5, max: 11, mythicPlusOnly: true },
+  { id: 'defPct', label: 'DEF %', min: 5, max: 11, mythicPlusOnly: true },
+  { id: 'defPen', label: 'DEF Pen', min: 5, max: 11, mythicPlusOnly: true, cap: SUBSTAT_CAPS.defPen },
+  { id: 'skillDmg', label: 'Skill DMG', min: 6, max: 13, mythicPlusOnly: true },
+  { id: 'dmgRed', label: 'DMG Red', min: 3, max: 7, mythicPlusOnly: true, cap: SUBSTAT_CAPS.dmgRed },
+  { id: 'lifesteal', label: 'Lifesteal', min: 2, max: 5, mythicPlusOnly: true, cap: SUBSTAT_CAPS.lifesteal },
+  { id: 'statusResist', label: 'Status Res', min: 7, max: 14, mythicPlusOnly: true, cap: SUBSTAT_CAPS.statusResist },
 ];
 
-function rollSubstats(rarity: Rarity): GearSubstat[] | undefined {
+export interface SubstatThemeProfile {
+  title: string;
+  summary: string;
+  themePool: GearSubstatId[];
+}
+
+/**
+ * Returns dungeon/continent/class-aligned signature substat pool for Mythic+ gear.
+ */
+export function getSubstatThemeProfile(
+  rarity: Rarity,
+  setId?: string,
+  classVariant: GearClassVariant = 'neutral'
+): SubstatThemeProfile | null {
+  if (!MYTHIC_PLUS_RARITIES.includes(rarity)) return null;
+
+  if (setId === 't2_mythic_1') {
+    if (classVariant === 'swordsman') {
+      return {
+        title: 'Jade Fault · Geode Fortress',
+        summary: 'Slot 1 guarantees defensive/anti-fault plating (DEF %, HP %, DMG Red, Status Res).',
+        themePool: ['defPct', 'hpPct', 'dmgRed', 'statusResist'],
+      };
+    }
+    return {
+      title: 'Jade Fault · Void-Breaker',
+      summary: 'Slot 1 guarantees barrier-piercing resonance (DEF Pen, Skill DMG, Light Gain, ATK %).',
+      themePool: ['defPen', 'skillDmg', 'lightGain', 'atkPct'],
+    };
+  }
+
+  if (setId === 't2_mythic_2') {
+    if (classVariant === 'swordsman') {
+      return {
+        title: 'Sunforge Core · Molten Juggernaut',
+        summary: 'Slot 1 guarantees Titan siege sustain (ATK %, Lifesteal, HP %, DEF %).',
+        themePool: ['atkPct', 'lifesteal', 'hpPct', 'defPct'],
+      };
+    }
+    return {
+      title: 'Sunforge Core · Solar Burst',
+      summary: 'Slot 1 guarantees incandescent burst power (ATK %, Crit DMG, Crit Rate, DEF Pen).',
+      themePool: ['atkPct', 'critDmg', 'critRate', 'defPen'],
+    };
+  }
+
+  return {
+    title: 'Terravora Mythic Affinity',
+    summary: 'Slot 1 prioritizes core Mythic combat scaling.',
+    themePool: ['atkPct', 'hpPct', 'defPct', 'defPen', 'critRate', 'critDmg'],
+  };
+}
+
+/**
+ * Determines substat slot count rules.
+ * Stronger sets of the same rarity (e.g. t2_mythic_2 vs t2_mythic_1) roll higher max-line odds.
+ */
+export function getSubstatSlotSpec(
+  rarity: Rarity,
+  setId?: string
+): { min: number; max: number; highChance: number } {
+  if (!LEGENDARY_PLUS_RARITIES.includes(rarity)) {
+    return { min: 0, max: 0, highChance: 0 };
+  }
+  if (rarity === 'legendary') {
+    return { min: 1, max: 1, highChance: 0 };
+  }
+  const isUpperSetInTier = Boolean(
+    setId && (setId.endsWith('_2') || setId.endsWith('_3') || setId === 't2_mythic_2')
+  );
+  if (rarity === 'mythic') {
+    return {
+      min: 2,
+      max: 3,
+      highChance: isUpperSetInTier ? 0.7 : 0.3,
+    };
+  }
+  if (rarity === 'ancient') {
+    return {
+      min: 3,
+      max: 4,
+      highChance: isUpperSetInTier ? 0.7 : 0.3,
+    };
+  }
+  return { min: 4, max: 4, highChance: 1 };
+}
+
+function rollSubstatCount(rarity: Rarity, setId?: string): number {
+  const spec = getSubstatSlotSpec(rarity, setId);
+  if (spec.min >= spec.max) return spec.min;
+  return Math.random() < spec.highChance ? spec.max : spec.min;
+}
+
+function getRaritySubstatScale(rarity: Rarity): number {
+  return rarity === 'unknown'
+    ? 1.8
+    : rarity === 'divine'
+    ? 1.5
+    : rarity === 'ancient'
+    ? 1.3
+    : rarity === 'mythic'
+    ? 1.15
+    : 1;
+}
+
+function rollSingleSubstat(def: SubstatPoolDef, rarScale: number): GearSubstat {
+  const val = Math.max(
+    1,
+    Math.round((def.min + Math.random() * (def.max - def.min)) * rarScale)
+  );
+  return { id: def.id, label: def.label, value: val };
+}
+
+function rollSubstats(
+  rarity: Rarity,
+  setId?: string,
+  classVariant: GearClassVariant = 'neutral',
+  forcedCount?: number,
+  lockedSubstat?: GearSubstat
+): GearSubstat[] | undefined {
   if (!LEGENDARY_PLUS_RARITIES.includes(rarity)) return undefined;
-  const count =
-    rarity === 'legendary'
-      ? 1
-      : rarity === 'mythic' || rarity === 'ancient'
-      ? 2
-      : 3;
-  const rarScale =
-    rarity === 'unknown'
-      ? 1.8
-      : rarity === 'divine'
-      ? 1.5
-      : rarity === 'ancient'
-      ? 1.3
-      : rarity === 'mythic'
-      ? 1.15
-      : 1;
-  const shuffled = [...SUBSTAT_POOL].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count).map((entry) => {
-    const val = Math.round(
-      (entry.min + Math.random() * (entry.max - entry.min)) * rarScale
+
+  const isMythicPlus = MYTHIC_PLUS_RARITIES.includes(rarity);
+  const eligiblePool = isMythicPlus
+    ? SUBSTAT_POOL
+    : SUBSTAT_POOL.filter((entry) => !entry.mythicPlusOnly);
+
+  const spec = getSubstatSlotSpec(rarity, setId);
+  const count = Math.max(
+    spec.min,
+    Math.min(eligiblePool.length, forcedCount ?? rollSubstatCount(rarity, setId))
+  );
+  const rarScale = getRaritySubstatScale(rarity);
+
+  const result: GearSubstat[] = [];
+  const usedIds = new Set<GearSubstatId>();
+
+  if (lockedSubstat && isMythicPlus) {
+    result.push({ ...lockedSubstat });
+    usedIds.add(lockedSubstat.id);
+  }
+
+  // Slot 1 (or first unlocked slot) guarantees a Dungeon + Class Theme stat on Mythic+
+  const theme = getSubstatThemeProfile(rarity, setId, classVariant);
+  if (theme && result.length < count) {
+    const themeCandidates = eligiblePool.filter(
+      (e) => theme.themePool.includes(e.id) && !usedIds.has(e.id)
     );
-    return { id: entry.id, label: entry.label, value: val };
-  });
+    if (themeCandidates.length > 0) {
+      const pick = themeCandidates[Math.floor(Math.random() * themeCandidates.length)];
+      result.push(rollSingleSubstat(pick, rarScale));
+      usedIds.add(pick.id);
+    }
+  }
+
+  const remainingCandidates = eligiblePool
+    .filter((e) => !usedIds.has(e.id))
+    .sort(() => Math.random() - 0.5);
+
+  for (const def of remainingCandidates) {
+    if (result.length >= count) break;
+    result.push(rollSingleSubstat(def, rarScale));
+    usedIds.add(def.id);
+  }
+
+  return result;
 }
 
 export const SUBSTAT_REROLL_TOKEN_COST = 1;
 export const SUBSTAT_REROLL_GOLD_COST = 120;
+export const SUBSTAT_LOCK_TOKEN_COST = 1;
+export const SUBSTAT_LOCKED_REROLL_GOLD_COST = 250;
 
-export function rerollGearSubstats(item: GearItem): GearItem {
-  const nextSubs = rollSubstats(item.rarity);
+export function rerollGearSubstats(
+  item: GearItem,
+  lockedSubstatId?: GearSubstatId
+): GearItem {
+  const isMythicPlus = MYTHIC_PLUS_RARITIES.includes(item.rarity);
+  const lockedSub =
+    isMythicPlus && lockedSubstatId
+      ? item.substats?.find((s) => s.id === lockedSubstatId)
+      : undefined;
+  const spec = getSubstatSlotSpec(item.rarity, item.setId);
+  // Preserve rolled slot count so a 3-line Mythic never downgrades to 2 lines on reroll
+  const preserveCount = Math.max(spec.min, item.substats?.length ?? 0) || undefined;
+  const nextSubs = rollSubstats(
+    item.rarity,
+    item.setId,
+    item.classVariant,
+    preserveCount,
+    lockedSub
+  );
   if (!nextSubs) return item;
   return {
     ...item,
@@ -6498,7 +6690,7 @@ export function createGearFromEntry(
     baseDef: entry.baseDef,
     baseHp: entry.baseHp,
     baseSpd: entry.baseSpd,
-    substats: rollSubstats(entry.rarity),
+    substats: rollSubstats(entry.rarity, entry.setId, entry.classVariant),
     styleVariant: entry.styleVariant,
   };
 }
@@ -6849,10 +7041,19 @@ export function getGearPower(
   const s = getGearStats(item, slotLevel);
   const w = HERO_CLASSES[activeClass]?.statWeights ?? HERO_CLASSES.mage.statWeights;
   const matchBonus = item.classVariant === activeClass ? 1.08 : 1;
+  const tierWeight = (item.tier ?? 0) >= 2 ? 1.55 : 1;
   const subBonus = (item.substats ?? []).reduce((sum, sub) => {
-    if (sub.id === 'critRate') return sum + sub.value * 4.5;
-    if (sub.id === 'critDmg') return sum + sub.value * 1.6;
-    return sum + sub.value * 1.8;
+    if (sub.id === 'critRate') return sum + sub.value * 4.5 * tierWeight;
+    if (sub.id === 'critDmg') return sum + sub.value * 1.6 * tierWeight;
+    if (sub.id === 'atkPct') return sum + sub.value * 48 * tierWeight;
+    if (sub.id === 'hpPct') return sum + sub.value * 40 * tierWeight;
+    if (sub.id === 'defPct') return sum + sub.value * 36 * tierWeight;
+    if (sub.id === 'defPen') return sum + sub.value * 34 * tierWeight;
+    if (sub.id === 'skillDmg') return sum + sub.value * 28 * tierWeight;
+    if (sub.id === 'dmgRed') return sum + sub.value * 44 * tierWeight;
+    if (sub.id === 'lifesteal') return sum + sub.value * 54 * tierWeight;
+    if (sub.id === 'statusResist') return sum + sub.value * 16 * tierWeight;
+    return sum + sub.value * 1.8 * tierWeight;
   }, 0);
   return (
     (s.atk * w.atk * 3.1 +
@@ -7094,6 +7295,14 @@ export function computeHeroStats(state: GameState): ComputedStats {
   let subCritRate = 0;
   let subCritDmg = 0;
   let subLightGain = 0;
+  let subAtkPct = 0;
+  let subHpPct = 0;
+  let subDefPct = 0;
+  let subDefPen = 0;
+  let subSkillDmg = 0;
+  let subDmgRed = 0;
+  let subLifesteal = 0;
+  let subStatusResist = 0;
 
   (Object.keys(state.equipped) as EquipSlot[]).forEach((slot) => {
     const item = state.equipped[slot];
@@ -7109,16 +7318,19 @@ export function computeHeroStats(state: GameState): ComputedStats {
       if (sub.id === 'critRate') subCritRate += sub.value;
       else if (sub.id === 'critDmg') subCritDmg += sub.value;
       else if (sub.id === 'lightGain') subLightGain += sub.value;
+      else if (sub.id === 'atkPct') subAtkPct += sub.value;
+      else if (sub.id === 'hpPct') subHpPct += sub.value;
+      else if (sub.id === 'defPct') subDefPct += sub.value;
+      else if (sub.id === 'defPen') subDefPen += sub.value;
+      else if (sub.id === 'skillDmg') subSkillDmg += sub.value;
+      else if (sub.id === 'dmgRed') subDmgRed += sub.value;
+      else if (sub.id === 'lifesteal') subLifesteal += sub.value;
+      else if (sub.id === 'statusResist') subStatusResist += sub.value;
     });
   });
 
   const shrineCount = Math.min(3, state.activatedShrines?.length ?? 0);
-  const shrineStatMult = 1 + shrineCount * 0.04;
-
-  const famAtkMult = 1 + famBonuses.heroAtkPct / 100;
-  const famDefMult = 1 + famBonuses.heroDefPct / 100;
-  const famHpMult = 1 + famBonuses.heroHpPct / 100;
-  const famSpdMult = 1 + famBonuses.heroSpdPct / 100;
+  const shrinePct = shrineCount * 4;
 
   const act1Blessing =
     state.act1FinaleClaimed ||
@@ -7130,31 +7342,47 @@ export function computeHeroStats(state: GameState): ComputedStats {
       ? 1.1
       : 1;
 
-  const earthBlessAtkMult =
-    state.earthBlessing && state.earthBlessing.battlesRemaining > 0
-      ? 1 + (state.earthBlessing.atkPct ?? 0) / 100
-      : 1;
-  const earthBlessDefMult =
-    state.earthBlessing && state.earthBlessing.battlesRemaining > 0
-      ? 1 + (state.earthBlessing.defPct ?? 0) / 100
-      : 1;
+  const earthBlessActive = Boolean(state.earthBlessing && state.earthBlessing.battlesRemaining > 0);
+  const earthBlessAtkPct = earthBlessActive ? state.earthBlessing?.atkPct ?? 0 : 0;
+  const earthBlessDefPct = earthBlessActive ? state.earthBlessing?.defPct ?? 0 : 0;
+
+  // Additive % bucket prevents exponential multi-source snowballing while rewarding Mythic+ rolls
+  const totalAtkPct = subAtkPct + famBonuses.heroAtkPct + shrinePct + earthBlessAtkPct;
+  const totalDefPct = subDefPct + famBonuses.heroDefPct + shrinePct + earthBlessDefPct;
+  const totalHpPct = subHpPct + famBonuses.heroHpPct + shrinePct;
+  const totalSpdPct = famBonuses.heroSpdPct + shrinePct;
 
   const atk = Math.round(
-    rawAtk * cls.statWeights.atk * rank.bonusMult * shrineStatMult * famAtkMult * act1Blessing * earthBlessAtkMult
+    rawAtk * cls.statWeights.atk * rank.bonusMult * act1Blessing * (1 + totalAtkPct / 100)
   );
   const def = Math.round(
-    rawDef * cls.statWeights.def * rank.bonusMult * shrineStatMult * famDefMult * earthBlessDefMult
+    rawDef * cls.statWeights.def * rank.bonusMult * (1 + totalDefPct / 100)
   );
   const maxHp = Math.round(
-    rawHp * cls.statWeights.hp * rank.bonusMult * shrineStatMult * famHpMult * act1Blessing
+    rawHp * cls.statWeights.hp * rank.bonusMult * act1Blessing * (1 + totalHpPct / 100)
   );
-  const spd = Math.round(rawSpd * cls.statWeights.spd * rank.bonusMult * shrineStatMult * famSpdMult);
-  const critRate = Math.min(75, Math.round(cls.statWeights.crit + subCritRate + famBonuses.heroCritRate));
+  const spd = Math.round(
+    rawSpd * cls.statWeights.spd * rank.bonusMult * (1 + totalSpdPct / 100)
+  );
+
+  const critRate = Math.min(
+    SUBSTAT_CAPS.critRate,
+    Math.round(cls.statWeights.crit + subCritRate + famBonuses.heroCritRate)
+  );
   const critDmg = 150 + Math.round(state.rankIndex * 3) + subCritDmg + famBonuses.heroCritDmg;
   const totalLightGain = subLightGain + famBonuses.heroLightGain;
 
+  const defPen = Math.min(SUBSTAT_CAPS.defPen, Math.round(subDefPen));
+  const skillDmgBonus = Math.round(subSkillDmg);
+  const dmgRed = Math.min(SUBSTAT_CAPS.dmgRed, Math.round(subDmgRed));
+  const lifesteal = Math.min(SUBSTAT_CAPS.lifesteal, Math.round(subLifesteal));
+  const statusResist = Math.min(SUBSTAT_CAPS.statusResist, Math.round(subStatusResist));
+
   const critFactor = 1 + (critRate / 100) * ((critDmg - 100) / 100);
   const lightFactor = 1 + totalLightGain / 400;
+  const penFactor = 1 + defPen / 240;
+  const skillFactor = 1 + skillDmgBonus / 250;
+  const sustainFactor = 1 + dmgRed / 140 + lifesteal / 170 + statusResist / 480;
 
   let skillPower = 0;
   const countedElem = state.equippedSkills.slice(0, 3);
@@ -7179,9 +7407,8 @@ export function computeHeroStats(state: GameState): ComputedStats {
   }
 
   const combatPower = Math.round(
-    atk * 3.1 * critFactor * lightFactor +
-      def * 2.4 +
-      maxHp * 0.48 +
+    atk * 3.1 * critFactor * lightFactor * penFactor * skillFactor +
+      (def * 2.4 + maxHp * 0.48) * sustainFactor +
       spd * 1.8 +
       skillPower
   );
@@ -7194,6 +7421,14 @@ export function computeHeroStats(state: GameState): ComputedStats {
     critRate,
     critDmg,
     lightGainBonus: totalLightGain,
+    atkPctBonus: Math.round(subAtkPct),
+    hpPctBonus: Math.round(subHpPct),
+    defPctBonus: Math.round(subDefPct),
+    defPen,
+    skillDmgBonus,
+    dmgRed,
+    lifesteal,
+    statusResist,
     combatPower,
   };
 }
@@ -7547,6 +7782,7 @@ export function createInitialState(): GameState {
     autoGarrisonTopUp: false,
     overflowExp: 0,
     rerollTokens: 0,
+    lockTokens: 0,
     activeCauldronBuff: null,
     dailyBountiesDay: getTodayDayKey(),
     dailyBountyProgress: {},

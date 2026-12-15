@@ -216,7 +216,7 @@ export const MINES_GOALS: MinesGoalDef[] = [
     rewards: [
       { kind: 'stone', count: 115 },
       { kind: 'astralOre', count: 8 },
-      { kind: 'skillEssence', count: 30 },
+      { kind: 'lockstone', count: 1 },
     ],
   },
   {
@@ -234,7 +234,7 @@ export const MINES_GOALS: MinesGoalDef[] = [
     rewards: [
       { kind: 'stone', count: 160 },
       { kind: 'astralOre', count: 16 },
-      { kind: 'starShards', count: 25 },
+      { kind: 'lockstone', count: 2 },
     ],
   },
   {
@@ -252,7 +252,7 @@ export const MINES_GOALS: MinesGoalDef[] = [
     rewards: [
       { kind: 'astralOre', count: 28 },
       { kind: 'starShards', count: 35 },
-      { kind: 'prayerSeals', count: 4 },
+      { kind: 'lockstone', count: 2 },
     ],
   },
   {
@@ -269,8 +269,8 @@ export const MINES_GOALS: MinesGoalDef[] = [
     title: 'Magma Core Vault Conquered',
     rewards: [
       { kind: 'astralOre', count: 55 },
-      { kind: 'starShards', count: 90 },
       { kind: 'gold', count: 30000 },
+      { kind: 'lockstone', count: 4 },
     ],
   },
 ];

@@ -806,10 +806,10 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
 
     // 1. High-Definition Animated Ocean Shader with Coastal Depth & Shoreline Foam
     const oceanShader = createOceanShaderMaterial(unlocked);
-    const seaGeo = new THREE.PlaneGeometry(1400, 1100, 84, 68);
+    const seaGeo = new THREE.PlaneGeometry(1650, 1300, 96, 76);
     const seaMesh = new THREE.Mesh(seaGeo, oceanShader.material);
     seaMesh.rotation.x = -Math.PI / 2;
-    seaMesh.position.set(160, 0.04, 50);
+    seaMesh.position.set(210, 0.04, 90);
     scene.add(seaMesh);
 
     // 2. Expanded Continuous World Terrain + Live Frontline Territory Shader
@@ -952,7 +952,7 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
       rz: number;
       count: number;
     }> = [
-      { id: 'earth', cx: 292, cy: 11.5, cz: 116, rx: 148, rz: 108, count: 44 },
+      { id: 'earth', cx: 336, cy: 14.0, cz: 150, rx: 196, rz: 154, count: 56 },
       { id: 'air', cx: 318, cy: 23.0, cz: -72, rx: 124, rz: 76, count: 36 },
       { id: 'chaos', cx: 505, cy: 13.0, cz: -140, rx: 64, rz: 58, count: 24 },
     ];
@@ -1275,7 +1275,9 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
 
           const syGround = getSettlementAnchorY(s, unlocked);
           const yOff =
-            s.tier === 'dungeon' || s.tier === 'tower'
+            s.id === 'ironroot_bastion'
+              ? 25.5
+              : s.tier === 'dungeon' || s.tier === 'tower'
               ? 8.8
               : s.tier === 'lore'
               ? 8.8
@@ -1661,9 +1663,9 @@ export const WorldMap3D: React.FC<WorldMap3DProps> = ({
         resetCamFlagRef.current = false;
       }
 
-      const clampedX = THREE.MathUtils.clamp(controls.target.x, -185, 490);
+      const clampedX = THREE.MathUtils.clamp(controls.target.x, -185, 550);
       const clampedY = THREE.MathUtils.clamp(controls.target.y, 0, 36);
-      const clampedZ = THREE.MathUtils.clamp(controls.target.z, -205, 240);
+      const clampedZ = THREE.MathUtils.clamp(controls.target.z, -205, 325);
       if (
         clampedX !== controls.target.x ||
         clampedY !== controls.target.y ||

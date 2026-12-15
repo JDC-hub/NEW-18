@@ -732,6 +732,7 @@ export function getMercenaryScaledRewards(
   refinedOre: number;
   spiritDew: number;
   soulFruit: number;
+  lockstones: number;
 } {
   const safeHeat = Math.max(0, Math.min(5, Math.round(bountyHeat)));
   const safeHunting = Math.max(0, Math.round(huntingCount));
@@ -763,6 +764,7 @@ export function getMercenaryScaledRewards(
         : merc.sealId === 'copper_2' && merc.rankOrder >= 4
         ? 1
         : 0,
+    lockstones: merc.enemyLevel >= 52 ? (merc.enemyLevel >= 66 ? 2 : 1) : 0,
   };
 }
 
